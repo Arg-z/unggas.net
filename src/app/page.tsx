@@ -25,8 +25,8 @@ const FITUR = [
     isi: "Cari diskusi dari judulnya. Ketik kata kunci, hasilnya muncul di daftar.",
   },
   {
-    judul: "Anonim",
-    isi: "Identitas penulis tidak ditampilkan ke publik. Yang dibaca isinya.",
+    judul: "Username",
+    isi: "Tiap penulis pakai username, jadi kelihatan siapa yang sering bantu.",
   },
   {
     judul: "Tautan",
@@ -168,6 +168,15 @@ export default function Mulai() {
             </Link>
             <Link href="/masuk" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
               Masuk
+            </Link>
+            <Link href="/tentang" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+              Tentang
+            </Link>
+            <Link href="/privasi" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+              Privasi
+            </Link>
+            <Link href="/ketentuan" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+              Ketentuan
             </Link>
           </nav>
           <p className="text-ink-faint">© 2026 unggas.net</p>

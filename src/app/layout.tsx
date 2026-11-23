@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
@@ -172,9 +173,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <footer className="mt-12 border-t border-border pt-5">
       <div className="flex flex-col gap-1.5 text-[12.5px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
         <p>unggas.net · Forum peternak unggas Indonesia.</p>
-        <a href="mailto:halo@unggas.net" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
-          halo@unggas.net
-        </a>
+        <nav aria-label="Tautan footer" className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Link href="/tentang" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+            Tentang
+          </Link>
+          <Link href="/privasi" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+            Privasi
+          </Link>
+          <Link href="/ketentuan" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+            Ketentuan
+          </Link>
+          <a
+            href="https://www.facebook.com/profile.php?id=61596703957344"
+            rel="me"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0"
+          >
+            Facebook
+          </a>
+          <a href="mailto:halo@unggas.net" className="inline-flex min-h-11 items-center transition-colors hover:text-accent-ink sm:min-h-0">
+            halo@unggas.net
+          </a>
+        </nav>
       </div>
     </footer>
   );

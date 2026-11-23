@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   // Jangan bocorkan versi framework di header respons.
   poweredByHeader: false,
 
+  // /about dipakai di materi dan bio; rute aslinya berbahasa Indonesia.
+  async redirects() {
+    return [{ source: "/about", destination: "/tentang", permanent: true }];
+  },
+
   async headers() {
     return [
       {

@@ -46,7 +46,7 @@ export default async function Beranda({
   ]);
 
   // Filter dan urutan tetap hidup di URL untuk tautan lama, tetapi tidak lagi
-  // punya baris tab atau dropdown sendiri — keputusan pemilik 28 Okt.
+  // punya baris tab atau dropdown sendiri, keputusan pemilik 28 Okt.
   const dasar = new URLSearchParams();
   if (q) dasar.set("q", q);
   if (urut !== "terbaru") dasar.set("urut", urut);
@@ -227,7 +227,7 @@ export default async function Beranda({
             {page > 1 ? (
               <Link
                 href={tautan({ page: String(page - 1) })}
-                className="inline-flex h-9 items-center rounded-full border border-control px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink-soft hover:text-ink-strong"
+                className="inline-flex min-h-11 items-center rounded-full border border-control px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink-soft hover:text-ink-strong"
               >
                 ← Sebelumnya
               </Link>
@@ -238,7 +238,7 @@ export default async function Beranda({
             {hasNext ? (
               <Link
                 href={tautan({ page: String(page + 1) })}
-                className="inline-flex h-9 items-center rounded-full border border-control px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink-soft hover:text-ink-strong"
+                className="inline-flex min-h-11 items-center rounded-full border border-control px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink-soft hover:text-ink-strong"
               >
                 Berikutnya →
               </Link>
@@ -320,29 +320,29 @@ function BarisDaftar({ d }: { d: BarisDiskusi }) {
           </p>
         )}
 
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-faint sm:hidden">
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-faint">
           <span className="font-medium text-ink-soft">{d.user.username}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular">{relatif(d.lastPostAt)}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular">{balasan} balasan</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular">{d._count.likes} suka</span>
+          <span className="sm:hidden" aria-hidden="true">·</span>
+          <span className="tabular sm:hidden">{relatif(d.lastPostAt)}</span>
+          <span className="sm:hidden" aria-hidden="true">·</span>
+          <span className="tabular sm:hidden">{balasan} balasan</span>
+          <span className="sm:hidden" aria-hidden="true">·</span>
+          <span className="tabular sm:hidden">{d._count.likes} suka</span>
         </p>
 
       </div>
 
       <p className={`${BALASAN_KOLOM} tabular hidden text-right text-[14px] text-ink-soft sm:block`}>
-        {balasan}
+        <span className="sr-only">Balasan: </span>{balasan}
       </p>
 
       <p className={`${SUKA_KOLOM} tabular hidden items-center justify-end gap-1 text-right text-[13px] text-ink-faint sm:flex`}>
         <IkonHati className="h-3.5 w-3.5" terisi={d._count.likes > 0} />
-        {d._count.likes}
+        <span className="sr-only">Suka: </span>{d._count.likes}
       </p>
 
       <p className={`${WAKTU_KOLOM} tabular hidden text-right text-[12.5px] text-ink-faint sm:block`}>
-        {relatif(d.lastPostAt)}
+        <span className="sr-only">Aktivitas: </span>{relatif(d.lastPostAt)}
       </p>
     </li>
   );
