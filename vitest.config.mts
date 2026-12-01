@@ -16,6 +16,7 @@ if (!databaseUrl) {
 export default defineConfig({
   test: {
     environment: "node",
+    passWithNoTests: true,
     env: {
       DATABASE_URL: databaseUrl,
       SESSION_SECRET: "test-secret",

@@ -118,3 +118,36 @@ model Post {
   @@index([userId])
   @@map("posts")
 }
+
+/// Berita teragregasi dari RSS (Google News, media nasional, media industri).
+/// Hash = SHA-256 tautan asli, kunci dedupe antar-fetch.
+model Berita {
+  id          Int      @id @default(autoincrement())
+  hash        String   @unique @db.VarChar(64)
+  judul       String   @db.VarChar(300)
+  ringkasan   String?  @db.Text
+  url         String   @db.Text
+  sumber      String   @db.VarChar(120)
+  kategori    String   @default("INDUSTRI") @db.VarChar(20)
+  terbitPada  DateTime @map("terbit_pada")
+  diambilPada DateTime @default(now()) @map("diambil_pada")
+
+  @@index([terbitPada])
+  @@index([kategori, terbitPada])
+  @@map("berita")
+}
+
+/// Harga pangan harian (PIHPS BI via agregator harga-pangan.fly.dev).
+/// Satu baris per komoditas × wilayah × tanggal.
+model HargaPangan {
+  id          Int      @id @default(autoincrement())
+  komoditas   String   @db.VarChar(40)
+  wilayah     String   @db.VarChar(80)
+  harga       Int
+  tanggal     DateTime @db.Date
+  diambilPada DateTime @default(now()) @map("diambil_pada")
+
+  @@unique([komoditas, wilayah, tanggal])
+  @@index([komoditas, tanggal])
+  @@map("harga_pangan")
+}

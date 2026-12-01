@@ -1,27 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
 
-/** Merek produk: kepala ayam putih di kotak hijau, aset yang sama dengan
- *  ikon tab, supaya tanda di situs dan favicon tidak lagi berbeda.
- *  Klik logo membawa ke daftar diskusi, bukan landing page — pengguna yang
- *  sudah di dalam forum tidak perlu dilempar ke halaman pemasaran. */
-export function Wordmark() {
+/** Merek produk: kepala ayam di kotak hijau, aset yang sama dengan favicon.
+ *  Klik logo membawa ke beranda portal. */
+export function Wordmark({ ukuran = "biasa" }: { ukuran?: "biasa" | "besar" }) {
+  const besar = ukuran === "besar";
   return (
     <Link
-      href="/diskusi"
-      aria-label="unggas.net, semua diskusi"
+      href="/"
+      aria-label="unggas.net, beranda"
       className="inline-flex min-h-11 items-center gap-2.5"
     >
       <Image
         src="/ayam.png"
         alt=""
-        width={32}
-        height={32}
+        width={besar ? 38 : 32}
+        height={besar ? 38 : 32}
         unoptimized
         loading="eager"
-        className="h-8 w-8 shrink-0 rounded-[8px]"
+        className={`${besar ? "h-[38px] w-[38px] rounded-[10px]" : "h-8 w-8 rounded-[8px]"} shrink-0`}
       />
-      <span className="max-[359px]:hidden font-display text-[18.5px] font-semibold leading-none tracking-tight text-ink-strong">
+      <span
+        className={`${besar ? "text-[clamp(30px,4.1vw,54px)]" : "text-[18.5px]"} font-display font-bold leading-none tracking-[-0.055em] text-ink-strong`}
+      >
         unggas<span className="text-ink-faint">.net</span>
       </span>
     </Link>

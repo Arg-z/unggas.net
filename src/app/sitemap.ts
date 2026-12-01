@@ -1,56 +1,69 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
+import { KATEGORI } from "@/lib/portal";
 
 const BASE = "https://unggas.net";
 
-// Daftar diskusi berubah tiap hari; sitemap harus dibuat saat diminta,
-// bukan dibekukan saat build.
+// Berita berubah tiap hari; sitemap dibuat saat diminta, bukan dibekukan saat build.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const diskusi = await prisma.discussion.findMany({
-    where: { isHidden: false },
-    select: { id: true, createdAt: true },
-    orderBy: { createdAt: "desc" },
-    take: 5000,
+  const berita = await prisma.berita.findMany({
+    select: { id: true, terbitPada: true },
+    orderBy: { terbitPada: "desc" },
+    take: 500,
   });
+
+  const kategori = Object.values(KATEGORI).map((k) => ({
+    url: `${BASE}/kategori/${k.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "hourly" as const,
+    priority: 0.8,
+  }));
 
   return [
     {
       url: BASE,
-      lastModified: diskusi[0]?.createdAt ?? new Date(),
+      lastModified: berita[0]?.terbitPada ?? new Date(),
       changeFrequency: "hourly",
       priority: 1,
     },
     {
-      url: `${BASE}/diskusi`,
-      lastModified: new Date(),
+      url: `${BASE}/berita`,
+      lastModified: berita[0]?.terbitPada ?? new Date(),
       changeFrequency: "hourly",
+      priority: 0.8,
+    },
+    {
+      url: `${BASE}/harga`,
+      lastModified: new Date(),
+      changeFrequency: "daily",
       priority: 0.9,
     },
+    ...kategori,
     {
       url: `${BASE}/tentang`,
       lastModified: new Date(),
       changeFrequency: "monthly",
-      priority: 0.6,
+      priority: 0.5,
     },
     {
       url: `${BASE}/privasi`,
       lastModified: new Date(),
       changeFrequency: "monthly",
-      priority: 0.4,
+      priority: 0.3,
     },
     {
       url: `${BASE}/ketentuan`,
       lastModified: new Date(),
       changeFrequency: "monthly",
-      priority: 0.4,
+      priority: 0.3,
     },
-    ...diskusi.map((d) => ({
-      url: `${BASE}/t/${d.id}`,
-      lastModified: d.createdAt,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
+    ...berita.map((b) => ({
+      url: `${BASE}/berita/${b.id}`,
+      lastModified: b.terbitPada,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
     })),
   ];
 }
