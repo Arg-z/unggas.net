@@ -38,13 +38,13 @@ def main():
     os.makedirs(out, exist_ok=True)
     mask = ink_mask(src)
     outputs = [
-        ("favicon-v7-32.png", 32, 0.04, INK, None),
-        ("favicon-v7-192.png", 192, 0.06, INK, None),
-        ("favicon-v7-512.png", 512, 0.06, INK, None),
+        ("favicon-v8-32.png", 32, 0.04, INK, None),
+        ("favicon-v8-192.png", 192, 0.06, INK, None),
+        ("favicon-v8-512.png", 512, 0.06, INK, None),
         # Varian gelap: tinta warna kertas untuk tab browser bertema gelap (media="(prefers-color-scheme: dark)")
-        ("favicon-v7-dark-32.png", 32, 0.04, PAPER, None),
-        ("favicon-v7-dark-192.png", 192, 0.06, PAPER, None),
-        ("apple-touch-icon-v7.png", 180, 0.10, INK, PAPER),  # iOS: latar kertas penuh, tanpa bingkai
+        ("favicon-v8-dark-32.png", 32, 0.04, PAPER, None),
+        ("favicon-v8-dark-192.png", 192, 0.06, PAPER, None),
+        ("apple-touch-icon-v8.png", 180, 0.10, INK, PAPER),  # iOS: latar kertas penuh, tanpa bingkai
     ]
     for name, size, margin, ink, background in outputs:
         compose(mask, size, margin, ink, background).save(os.path.join(out, name), optimize=True)
