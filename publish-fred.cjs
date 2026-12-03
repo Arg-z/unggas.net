@@ -25,5 +25,10 @@ const news = require('./fred-news.cjs');
   try {
     await news.schema(db);
     console.log(JSON.stringify({ articles: await news.publish(db, reports) }));
-  } finally { await db.end(); }
-})().catch(e => { console.error(String(e.message).replace(/api_key=[^&\s]+/g, 'api_key=[REDACTED]')); process.exit(1); });
+  } finally {
+    await db.end();
+  }
+})().catch((e) => {
+  console.error(String(e.message).replace(/api_key=[^&\s]+/g, 'api_key=[REDACTED]'));
+  process.exit(1);
+});

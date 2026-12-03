@@ -22,7 +22,9 @@ async function ensureSources(db) {
 }
 
 async function ensureSyncLogs(db) {
-  await db.query('CREATE TABLE IF NOT EXISTS sync_logs(id serial PRIMARY KEY,source_name text,status text,count int,error text,created_at timestamptz DEFAULT now())');
+  await db.query(
+    'CREATE TABLE IF NOT EXISTS sync_logs(id serial PRIMARY KEY,source_name text,status text,count int,error text,created_at timestamptz DEFAULT now())'
+  );
 }
 
 async function ensureMarket(db) {
