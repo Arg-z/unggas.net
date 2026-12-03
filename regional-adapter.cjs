@@ -118,9 +118,7 @@ async function start(db) {
     try {
       for (const c of configs) {
         try {
-          const response = await fetch(c.url, { signal: AbortSignal.timeout(25000) });
-          if (!response.ok) throw Error('HTTP ' + response.status);
-          const { rows } = extract(await response.text(), c);
+          const { rows } = extract(await require('./safe-fetch.cjs').fetchText(c.url), c);
           const client = await db.connect();
           let count = 0;
           try {

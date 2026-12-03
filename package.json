@@ -9,7 +9,7 @@
     "format": "prettier --write \"*.cjs\" \"scripts/*.cjs\"",
     "format:check": "prettier --check \"*.cjs\" \"scripts/*.cjs\"",
     "smoke": "bash tests/routes.sh",
-    "test": "npm run check && npm run format:check"
+    "test": "npm run check && node --test tests/*.cjs && npm run format:check"
   },
   "license": "ISC",
   "dependencies": {

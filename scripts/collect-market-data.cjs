@@ -7,9 +7,7 @@ const { definitions, schema } = require('../market-data.cjs');
   async function get(path, params) {
     const url = new URL('https://api.stlouisfed.org/fred/' + path);
     url.search = new URLSearchParams({ ...params, api_key: key, file_type: 'json' });
-    const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(25000) });
-    if (!r.ok) throw Error(path + ': HTTP ' + r.status);
-    return r.json();
+    return JSON.parse(await require('../safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, maxRedirects: 0 }));
   }
   const fetched = [];
   for (const c of definitions) {

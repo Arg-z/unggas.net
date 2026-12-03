@@ -47,7 +47,7 @@ async function render(browser, svg, size, file) {
   await render(browser, iconSvg({ rounded: false, border: false }), 180, path.join(out, 'apple-touch-icon-v5.png'));
   await browser.close();
   console.log('ikon ditulis ke', out);
-})().catch(e => {
+})().catch((e) => {
   console.error(e);
   process.exit(1);
 });

@@ -45,9 +45,7 @@ module.exports = {
       running = true;
       let count = 0;
       try {
-        const r = await fetch(url, { signal: AbortSignal.timeout(25000) });
-        if (!r.ok) throw Error('HTTP ' + r.status);
-        const rows = extract(await r.text());
+        const rows = extract(await require('./safe-fetch.cjs').fetchText(url));
         for (const row of rows) {
           const r = await db.query(
             `INSERT INTO prices(commodity,price,unit,region,price_type,source_name,source_url,observed_at) VALUES('telur',$1,'kg',$2,'konsumen',$3,$4,$5) ON CONFLICT(commodity,region,price_type,source_name,observed_at) DO UPDATE SET price=excluded.price,collected_at=now() WHERE prices.price<>excluded.price`,

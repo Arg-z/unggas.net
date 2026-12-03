@@ -7,7 +7,9 @@ const { Pool } = require('pg'),
   let hidden = 0,
     updated = 0;
   for (const url of ['https://www.majalahinfovet.com/feeds/posts/default?alt=rss', 'https://www.poultryindonesia.com/feed/']) {
-    const feed = await new Parser({ timeout: 20000 }).parseURL(url);
+    const feed = await new Parser().parseString(
+      await require('../safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 20000 })
+    );
     for (const a of feed.items) {
       if (!a.link) continue;
       const isRelevant = relevant(a.title, a.contentSnippet || a.summary || '');

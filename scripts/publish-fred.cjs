@@ -10,9 +10,7 @@ const news = require('../fred-news.cjs');
   async function fetchFred(path, params) {
     const url = new URL('https://api.stlouisfed.org/fred/' + path);
     url.search = new URLSearchParams({ ...params, api_key: key, file_type: 'json' });
-    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(25000) });
-    if (!response.ok) throw Error('FRED ' + path + ': HTTP ' + response.status);
-    return response.json();
+    return JSON.parse(await require('../safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, maxRedirects: 0 }));
   }
   const reports = [];
   for (const config of news.series) {

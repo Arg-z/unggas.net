@@ -6,7 +6,9 @@ const Parser = require('rss-parser');
     'https://www.antaranews.com/rss/ekonomi.xml'
   ]) {
     try {
-      const f = await new Parser({ timeout: 20000 }).parseURL(u);
+      const f = await new Parser().parseString(
+        await require('../safe-fetch.cjs').fetchText(u, { maxBytes: 1024 * 1024, timeoutMs: 20000 })
+      );
       console.log(
         JSON.stringify({
           url: u,
@@ -26,12 +28,10 @@ const Parser = require('rss-parser');
     ['kebumen', 'https://simbok.kebumenkab.go.id/web_v2/detail/cVNQNU1BYUZuUmFyVFFFbnlkVkpSUT09']
   ]) {
     try {
-      const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
-      const t = await r.text();
+      const t = await require('../safe-fetch.cjs').fetchText(u, { timeoutMs: 20000 });
       require('fs').writeFileSync('probe-' + n + '.html', t);
       console.log(
         n,
-        r.status,
         t
           .replace(/<[^>]*>/g, ' ')
           .replace(/\s+/g, ' ')

@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const fs = require('fs'),
   cheerio = require('cheerio'),
   { Pool } = require('pg');
+const { relevant } = require('../relevance.cjs');
 const slug = (s) =>
   s
     .toLowerCase()
@@ -20,6 +21,10 @@ async function main() {
       `CREATE TABLE IF NOT EXISTS news_discoveries(id serial PRIMARY KEY,provider text NOT NULL,discovered_url text NOT NULL,article_id integer REFERENCES articles(id),discovered_at timestamptz NOT NULL DEFAULT now(),UNIQUE(provider,discovered_url))`
     );
     for (const a of report.accepted) {
+      if (!relevant(a.title, a.summary)) {
+        result.held.push({ title: a.title, reason: 'not poultry news' });
+        continue;
+      }
       if (/\/530123\//.test(a.article_url)) {
         result.held.push({ title: a.title, reason: 'publication date conflicts with Ramadan context' });
         continue;

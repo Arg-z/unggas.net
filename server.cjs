@@ -22,10 +22,15 @@ app.use(
     strictTransportSecurity: false
   })
 );
+app.use('/internal', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
 app.use(express.urlencoded({ extended: false, limit: '24kb' }));
 app.use('/assets', express.static(__dirname + '/public', { maxAge: '1d' }));
-  // Jalur bawaan /favicon.ico untuk pembaca yang tidak membaca link ikon; berisi ikon ayam yang sama.
-  app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
+// Jalur bawaan /favicon.ico untuk pembaca yang tidak membaca link ikon; berisi ikon ayam yang sama.
+app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
 const commodities = require('./commodities.cjs');
 const sources = [
   ['The Poultry Site', 'rss internasional', 'https://www.thepoultrysite.com/news.rss', 'internasional'],
@@ -80,7 +85,7 @@ function jsonLd(title, path, body) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 function layout(title, body, path = '/') {
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="Berita, panduan, dan data harga perunggasan Indonesia. Telusuri sumber dan tanggal setiap pembaruan."><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${path.startsWith('/berita/artikel/') ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="Berita, panduan, dan data harga perunggasan Indonesia."><meta property="og:url" content="https://unggas.net${esc(path)}"><meta name="twitter:card" content="summary">${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${process.env.GOOGLE_SITE_VERIFICATION}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-v8-32.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="https://unggas.net${esc(path)}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="stylesheet" href="/assets/style.css?v=20261201-2"><link rel="stylesheet" href="/assets/content-v10.css"><link rel="stylesheet" href="/assets/navigation-v1.css?v=2">${jsonLd(title, path, body)}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="Berita, panduan, dan data harga perunggasan Indonesia. Telusuri sumber dan tanggal setiap pembaruan."><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${path.startsWith('/berita/artikel/') ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="Berita, panduan, dan data harga perunggasan Indonesia."><meta property="og:url" content="https://unggas.net${esc(path)}"><meta name="twitter:card" content="summary">${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-v8-32.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="https://unggas.net${esc(path)}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="stylesheet" href="/assets/style.css?v=20261201-2"><link rel="stylesheet" href="/assets/content-v10.css"><link rel="stylesheet" href="/assets/navigation-v1.css?v=2">${jsonLd(title, path, body)}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
 }
 function heading(k, t, desc = '') {
   return `<div class="intro"><p class="eyebrow">${k}</p><h1>${t}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div>`;
@@ -100,7 +105,7 @@ function articleRows(rows) {
     ? rows
         .map(
           (a, i) =>
-            `<article class="news-row"><span class="news-no">${String(i + 1).padStart(2, '0')}</span><div><p class="eyebrow">${esc(a.category)}${a.content_kind === 'analisis_data' ? ' · Analisis data' : ''} <span>· ${a.source_scope === 'internasional' ? 'Sumber internasional · ' + (a.language === 'en' ? 'Bahasa Inggris' : 'Bahasa Indonesia') : 'Sumber Indonesia'} </span><span>· ${esc(a.source_name)}</span></p><h3 lang="${a.language || 'id'}"><a href="/berita/artikel/${a.id}/${esc(a.slug)}">${esc(a.title)}</a></h3><p lang="${a.language || 'id'}">${esc(a.summary)}</p><small>${date(a.published_at)}</small></div><a class="open" href="/berita/artikel/${a.id}/${esc(a.slug)}" aria-label="Baca ${esc(a.title)}">↗</a></article>`
+            `<article class="news-row"><span class="news-no">${String(i + 1).padStart(2, '0')}</span><div><p class="eyebrow">${esc(a.category)}${a.content_kind === 'analisis_data' ? ' · Analisis data' : ''} <span>· ${a.source_scope === 'internasional' ? 'Sumber internasional · ' + (a.language === 'en' ? 'Bahasa Inggris' : 'Bahasa Indonesia') : 'Sumber Indonesia'} </span><span>· ${esc(a.source_name)}</span></p><h3 lang="${esc(a.language || 'id')}"><a href="/berita/artikel/${a.id}/${esc(a.slug)}">${esc(a.title)}</a></h3><p lang="${esc(a.language || 'id')}">${esc(a.summary)}</p><small>${date(a.published_at)}</small></div><a class="open" href="/berita/artikel/${a.id}/${esc(a.slug)}" aria-label="Baca ${esc(a.title)}">↗</a></article>`
         )
         .join('')
     : '<div class="empty"><h3>Belum ada berita yang sesuai</h3><p>Artikel akan ditampilkan setelah sumber berhasil disinkronkan dan lolos filter unggas.</p></div>';
@@ -147,7 +152,7 @@ app.get('/berita/artikel/:id/:slug', async (req, res) => {
   res.send(
     layout(
       a.title,
-      `<a class="breadcrumb" href="/berita">Berita / ${esc(a.category)}</a><article class="article">${heading(esc(a.category), esc(a.title)).replace('<h1>', '<h1 lang="' + (a.language || 'id') + '">')}<p class="byline">${esc(a.source_name)} · ${a.source_scope === 'internasional' ? 'Sumber internasional · Bahasa Inggris · ' : ''}${date(a.published_at)}</p><p class="lead" lang="${a.language || 'id'}">${esc(a.summary || 'Sumber tidak menyertakan ringkasan. Baca berita selengkapnya di situs penerbit.')}</p><a class="button" href="${esc(a.article_url)}" rel="noopener noreferrer">Baca di ${esc(a.source_name)} ↗</a><p class="note">Ringkasan berasal dari metadata penerbit. Hak cipta artikel tetap milik sumber.</p></article><section class="section"><h2>Berita terkait</h2>${articleRows(related.rows)}</section>`,
+      `<a class="breadcrumb" href="/berita">Berita / ${esc(a.category)}</a><article class="article">${heading(esc(a.category), esc(a.title)).replace('<h1>', '<h1 lang="' + esc(a.language || 'id') + '">')}<p class="byline">${esc(a.source_name)} · ${a.source_scope === 'internasional' ? 'Sumber internasional · Bahasa Inggris · ' : ''}${date(a.published_at)}</p><p class="lead" lang="${esc(a.language || 'id')}">${esc(a.summary || 'Sumber tidak menyertakan ringkasan. Baca berita selengkapnya di situs penerbit.')}</p><a class="button" href="${esc(a.article_url)}" rel="noopener noreferrer">Baca di ${esc(a.source_name)} ↗</a><p class="note">Ringkasan berasal dari metadata penerbit. Hak cipta artikel tetap milik sumber.</p></article><section class="section"><h2>Berita terkait</h2>${articleRows(related.rows)}</section>`,
       req.path
     )
   );
@@ -204,9 +209,7 @@ function csrf() {
 }
 app.use('/internal', auth);
 app.use('/internal', (req, res, next) => {
-  res.set('Cache-Control', 'no-store');
-  res.set('X-Robots-Tag', 'noindex, nofollow');
-  if (req.method === 'POST' && req.body.csrf !== csrf()) return res.status(403).send('Form tidak valid');
+  if (req.method === 'POST' && req.body?.csrf !== csrf()) return res.status(403).send('Form tidak valid');
   next();
 });
 app.get('/internal', async (req, res) => {
@@ -304,7 +307,7 @@ async function sync() {
   for (const [name, type, url, scope = 'indonesia'] of sources.filter((s) => s[1].startsWith('rss'))) {
     let count = 0;
     try {
-      const feed = await rss.parseURL(url);
+      const feed = await rss.parseString(await require('./safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 20000 }));
       for (const item of feed.items.slice(0, 100)) {
         const title = clean(item.title);
         if (!require('./relevance.cjs').relevant(title, clean(item.contentSnippet || item.summary))) continue;

@@ -34,17 +34,14 @@ function safe(s) {
   }
 }
 async function get(url) {
-  for (let i = 0; i < 5; i++) {
-    if (!safe(url)) throw Error('outside publisher allowlist');
-    const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
-    if (r.status >= 300 && r.status < 400) {
-      url = new URL(r.headers.get('location'), url).href;
-      continue;
-    }
-    if (!r.ok) throw Error('HTTP ' + r.status);
-    return { html: await r.text(), url };
-  }
-  throw Error('redirect limit');
+  if (!safe(url)) throw Error('outside publisher allowlist');
+  const response = await require('../safe-fetch.cjs').fetchDocument(url, {
+    allowedHosts: allowed,
+    allowSubdomains: true,
+    timeoutMs: 20000,
+    maxRedirects: 4
+  });
+  return { html: response.text, url: response.url };
 }
 function objects(o) {
   if (!o || typeof o !== 'object') return [];

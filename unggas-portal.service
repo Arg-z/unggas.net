@@ -4,17 +4,20 @@ After=network-online.target docker.service
 Wants=network-online.target
 [Service]
 Type=simple
-User=ubuntu
+User=unggas-portal
+DynamicUser=yes
 WorkingDirectory=/home/ubuntu/unggas-portal
-ExecStart=/usr/local/bin/node /home/ubuntu/unggas-portal/server.cjs
+ExecStart=/opt/unggas-node/node-v22.23.5 /home/ubuntu/unggas-portal/server.cjs
 Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
+EnvironmentFile=/home/ubuntu/unggas-portal/.env
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ProtectHome=read-only
-ReadWritePaths=/home/ubuntu/unggas-portal
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/ubuntu/unggas-portal
+CapabilityBoundingSet=
 MemoryMax=256M
 [Install]
 WantedBy=multi-user.target
