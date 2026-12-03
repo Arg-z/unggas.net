@@ -1,0 +1,6 @@
+node_modules/
+.env
+postgres.env
+backups/
+work/
+*.log

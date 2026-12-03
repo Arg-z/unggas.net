@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#111"/>
+  <!-- jengger (comb): 3 tonjolan di atas telur -->
+  <circle cx="25" cy="13.5" r="3.6" fill="#fafaf8"/>
+  <circle cx="32" cy="10.5" r="4.2" fill="#fafaf8"/>
+  <circle cx="39" cy="13.5" r="3.6" fill="#fafaf8"/>
+  <!-- telur -->
+  <path d="M32 15c8.8 0 15 13 15 22.5C47 47.2 40.2 54 32 54s-15-6.8-15-16.5C17 28 23.2 15 32 15z" fill="#fafaf8"/>
+  <!-- kilap halus -->
+  <ellipse cx="26" cy="33" rx="3" ry="6.5" fill="#111" opacity="0.15" transform="rotate(-14 26 33)"/>
+</svg>

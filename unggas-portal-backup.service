@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup unggas.net database
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/bin/sh /home/ubuntu/unggas-portal/backup.sh

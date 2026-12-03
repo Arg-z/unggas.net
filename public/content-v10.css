@@ -1,0 +1,47 @@
+.guide-toc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:28px 0;padding:20px 24px;background:var(--panel);border-left:2px solid var(--ink);width:100%}.guide-toc strong{font-size:13px;margin-bottom:8px}.guide-toc a{font-size:14px;min-height:44px;padding:8px 0}.guide-sources{border-top:1px solid var(--line);margin-top:40px}.guide-sources ul{padding-left:20px}.guide-sources li{margin:16px 0;overflow-wrap:anywhere}.guide-sources p{font-size:14px}.guide-articles{max-width:920px}.guide-articles .news-row{padding:24px 0}.guide-articles .news-row p:not(.eyebrow){display:block;overflow:visible}.guide-articles h3{font-size:27px}.article section{scroll-margin-top:24px}@media(max-width:639px){.guide-articles h3{font-size:24px}.guide-toc{padding:16px;margin-top:24px;border-top:0}.article .intro{padding-top:18px}}
+@media(max-width:639px){.price-card strong{font-size:28px;white-space:nowrap;letter-spacing:-.8px}}
+.news-tabs{justify-content:flex-start;border:0;gap:8px}
+@media(min-width:1024px){.prices{grid-template-columns:repeat(5,minmax(0,1fr))}.price-card strong{font-size:28px}}@media(min-width:640px) and (max-width:1023px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}.price-card{border-bottom:1px solid var(--line)}.price-card:last-child:nth-child(odd){grid-column:1/-1}}
+.market-chart text{font-size:16px}@media(max-width:639px){.market-chart text{font-size:28px}}
+
+
+/* Kejelasan: kartu harga tanpa data tampil redup, bukan seperti error */
+.price-card.empty{background:transparent}
+.price-card.empty:hover{background:var(--panel)}
+.price-card.empty strong{color:var(--muted);font-size:22px;letter-spacing:0}
+.price-card.empty small{color:var(--muted)}
+/* Label kecil untuk baris tab */
+.tabs-label{font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:18px 0 0}
+.search+.tabs-label{margin-top:0}
+/* Kartu terkait terangkat saat hover */
+.price-card{transition:background .15s,transform .15s}
+.price-card:hover{transform:translateY(-2px)}
+.guide-links>a,.news-row h3 a{transition:opacity .15s}
+@media(max-width:639px){.price-card.empty strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.price-card:hover{transform:none}}
+
+/* Pencarian di header (layar lebar saja; mobile pakai menu Cari) */
+.header-search{display:flex;gap:8px;align-items:center;margin:0}
+.header-search input{min-height:44px;padding:8px 12px;font-size:13px;width:230px}
+.header-search button{margin:0;min-height:44px;padding:10px 16px;white-space:nowrap}
+@media(max-width:1199px){.header-search{display:none}}
+/* Cip wilayah berdata di halaman harga */
+.region-chips{font-size:13px;color:var(--muted);margin:0 0 6px}
+.region-chips strong{color:var(--ink)}
+.region-chips span{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:4px 10px;margin-left:6px;font-size:12px;color:var(--ink)}
+@media(max-width:639px){.region-chips span{margin-left:4px}}
+
+/* v8: perbaikan UI */
+@media(min-width:1200px){header{flex-wrap:nowrap}}
+.header-search{flex:0 0 auto;white-space:nowrap}
+.header-search input{width:200px}
+.region-chips span{margin-right:6px}
+.price-card>div{font-size:11px}
+.data-link{padding:16px 0}
+.section-head>a{padding:12px 0}
+@media(max-width:639px){
+  .price-card small{grid-column:1/-1;text-align:left;margin-top:2px;align-self:start}
+  .open{min-width:44px}
+  .topline{font-size:11px}
+}
+

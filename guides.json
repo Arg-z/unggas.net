@@ -1,0 +1,71 @@
+[
+  {
+    "slug":"persiapan-kandang-sebelum-doc-datang","category":"broiler","title":"Persiapan kandang sebelum DOC broiler datang","summary":"Pemeriksaan pemanas, air minum, pakan, dan perilaku anak ayam pada awal pemeliharaan.",
+    "sections":[
+      {"title":"Siapkan sebelum pengiriman","text":"Bersihkan dan disinfeksi kandang beserta peralatannya. Selesaikan perbaikan, lalu stabilkan pemanas, kelembapan, dan ventilasi sebelum DOC tiba. Minta informasi bobot awal, asal bibit, dan catatan vaksinasi dari penetasan. Gunakan panduan strain yang benar untuk menentukan pengaturan teknis."},
+      {"title":"Pastikan pakan dan air terjangkau","text":"Uji aliran di ujung jalur air, bukan hanya dekat tangki. Tempat pakan dan minum harus siap sebelum penempatan. Sebarkan anak ayam dengan lembut dan pastikan mereka dapat menemukan pakan serta air tanpa hambatan."},
+      {"title":"Amati setelah penempatan","text":"Periksa penyebaran dan aktivitas DOC dalam satu sampai dua jam pertama. Anak ayam yang mengumpul atau menghindari bagian tertentu memerlukan pemeriksaan suhu, aliran udara, dan pencahayaan. Baca alat ukur bersama perilaku ayam; jangan mengambil keputusan dari suhu ruangan saja."},
+      {"title":"Catatan awal satu flok","text":"Tuliskan jumlah masuk, bobot awal, kondisi kedatangan, serta tindakan yang dilakukan. Catatan awal membantu membandingkan perkembangan berikutnya dan membahas penyimpangan dengan pendamping teknis."}
+    ],
+    "sources":[{"name":"Aviagen — Arbor Acres Broiler Management Handbook 2025, jadwal manajemen awal","url":"https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf"}]
+  },
+  {
+    "slug":"memantau-bobot-pullet-sebelum-produksi","category":"layer","title":"Memantau bobot pullet sebelum produksi telur","summary":"Bobot rata-rata perlu dibaca bersama keseragaman agar perkembangan ayam petelur tidak terlewat.",
+    "sections":[
+      {"title":"Timbang dengan cara yang konsisten","text":"Timbang sampel ayam secara individual pada hari dan waktu yang sama setiap pekan. Simpan bobot setiap ekor, bukan hanya angka rata-ratanya. Bandingkan hasil dengan standar varietas dari pemasok bibit."},
+      {"title":"Periksa keseragaman","text":"Rata-rata yang sesuai belum tentu berarti seluruh flok berkembang merata. Perhatikan ayam yang jauh lebih ringan atau berat. Perbedaan dapat berkaitan dengan akses pakan, air, lingkungan, kepadatan, atau kesehatan."},
+      {"title":"Evaluasi sebelum mengganti pakan","text":"Perubahan fase pakan perlu mempertimbangkan bobot dan keseragaman, selain umur. Bila pertumbuhan menyimpang, bahas penyesuaian dengan pendamping teknis dan gunakan panduan varietas yang dipelihara."}
+    ],
+    "sources":[{"name":"Hy-Line Brown — Monitoring Flock Body Weights & Uniformity","url":"https://www.hyline.com/varieties/guide?languageid=3e6be941-6e5a-42f7-9809-09da73b29164&productid=d3b7c322-48b3-4cdf-9b4d-14f50d5987b3&typeid=3b213ee1-e07a-4485-a539-b8bef7de5694"}]
+  },
+  {
+    "slug":"biosekuriti-harian-di-pintu-kandang","category":"kesehatan","title":"Biosekuriti harian dimulai dari pintu kandang","summary":"Atur pergerakan orang, peralatan, dan kendaraan untuk mengurangi peluang masuknya agen penyakit.",
+    "sections":[
+      {"title":"Tentukan batas area","text":"Pisahkan area luar, area transisi, dan area pemeliharaan. Tentukan jalur masuk yang jelas, batasi kunjungan, dan sediakan alas kaki serta pakaian kerja khusus. Peralatan dari luar perlu dibersihkan sebelum masuk sesuai prosedur kandang."},
+      {"title":"Bersihkan sebelum disinfeksi","text":"Kotoran dan bahan organik perlu dibuang terlebih dahulu. Disinfeksi dilakukan setelah pembersihan, menggunakan produk sesuai label. Bak celup yang kotor dan larutan yang tidak dikelola tidak dapat diandalkan sebagai satu-satunya pengamanan."},
+      {"title":"Periksa jalur risiko lain","text":"Jaga pakan dan air dari pencemaran. Kendalikan akses hewan liar, tikus, serta serangga. Kelola limbah, bangkai, dan peralatan bekas dengan prosedur yang mencegah perpindahan bahan tercemar ke area bersih."},
+      {"title":"Saat ada perubahan kesehatan","text":"Catat peningkatan kematian atau perubahan konsumsi, batasi perpindahan orang dan peralatan, lalu hubungi dokter hewan atau petugas kesehatan hewan. Gejala serupa dapat memiliki penyebab berbeda; panduan ini tidak menetapkan diagnosis atau dosis pengobatan."}
+    ],
+    "sources":[{"name":"Ditjen PKH — Pedoman Biosekuriti pada Peternakan Unggas Komersial, 2024","url":"https://ditjenpkh.pertanian.go.id/storage/master/file/t6mqrdDw_Pedoman_Biosekuriti_Unggas_FIN.pdf"}]
+  },
+  {
+    "slug":"memilih-pakan-dengan-membaca-kebutuhan-ayam","category":"pakan","title":"Memilih pakan dengan membaca kebutuhan ayam","summary":"Harga per karung baru bermakna jika kandungan nutrisi, fase pemeliharaan, dan mutu bahan ikut diperiksa.",
+    "sections":[
+      {"title":"Periksa tujuan penggunaan","text":"Unggas membutuhkan pasokan energi, protein, asam amino, mineral, vitamin, dan air yang memadai. Pilih produk yang ditujukan untuk jenis serta fase pemeliharaan yang sesuai. Harga termurah belum menunjukkan biaya produksi terendah."},
+      {"title":"Pakan lengkap berbeda dari bahan campuran","text":"Pakan merupakan kombinasi beberapa bahan agar pasokan zat gizi sesuai kebutuhan. Menambahkan bahan murah ke pakan lengkap dapat mengubah keseimbangannya. Formulasi perlu memperhitungkan kandungan dan ketersediaan nutrisi, bukan hanya berat campuran."},
+      {"title":"Jaga mutu selama penyimpanan","text":"Kondisi panas dan lembap meningkatkan perhatian terhadap kontaminasi pakan, termasuk mikotoksin. Saat menerima barang, periksa kemasan, identitas produk, dan kondisi bahan. Simpan secara kering, terlindung dari air dan hama, serta pisahkan bahan yang rusak untuk diperiksa pemasok."},
+      {"title":"Bandingkan biaya dengan hasil","text":"Catat jumlah pakan yang digunakan dan hasil produksi pada periode yang sama. Evaluasi bersama kesehatan flok, konsumsi air, dan kondisi kandang agar perubahan hasil tidak langsung dianggap sebagai masalah merek pakan."}
+    ],
+    "sources":[{"name":"FAO — Nutrition and feeding","url":"https://www.fao.org/poultry-production-products/production/nutrition-and-feeding/"}]
+  },
+  {
+    "slug":"memeriksa-ventilasi-dan-lantai-kandang","category":"kandang","title":"Memeriksa ventilasi dan lantai kandang","summary":"Ruang, udara, pencahayaan, dan perlindungan cuaca perlu diperiksa sebagai satu sistem pemeliharaan.",
+    "sections":[
+      {"title":"Udara harus mencapai area ayam","text":"Ventilasi memengaruhi pelepasan panas dan kelembapan. Perhatikan kondisi pada ketinggian ayam, termasuk bagian kandang yang aliran udaranya terhambat. Bangunan yang terasa sejuk di pintu masuk belum tentu memberi kondisi serupa di seluruh area."},
+      {"title":"Sesuaikan ruang dengan sistem","text":"Kebutuhan ruang dipengaruhi jenis ayam, umur, ukuran tubuh, peralatan, dan sistem pemeliharaan. Gunakan acuan teknis yang sesuai; satu angka kepadatan tidak berlaku untuk seluruh kandang. Periksa apakah ayam yang lebih lemah tetap mendapat akses makan dan minum."},
+      {"title":"Lindungi dari cuaca dan gangguan","text":"Periksa kebocoran atap, masuknya air hujan, serta perlindungan dari predator. Pencahayaan perlu mendukung ayam menemukan pakan dan air. Tata letak kandang sebaiknya memperhitungkan arah angin dan paparan panas setempat."},
+      {"title":"Buat pemeriksaan berulang","text":"Amati perubahan saat pagi, siang, dan setelah hujan. Catat area basah atau ayam yang menumpuk agar perbaikan dilakukan pada penyebabnya. Ventilasi dan pengelolaan air perlu dievaluasi bersama, bukan dikerjakan sebagai masalah terpisah."}
+    ],
+    "sources":[{"name":"FAO — Small-scale poultry production, Chapter 4: General Management","url":"https://www.fao.org/4/y5169e/y5169e05.htm"}]
+  },
+  {
+    "slug":"catatan-harian-dan-hitungan-dasar-usaha-unggas","category":"manajemen","title":"Catatan harian dan hitungan dasar usaha unggas","summary":"Catatan populasi, pakan, air, dan produksi membantu melihat perubahan sebelum masalah membesar.",
+    "sections":[
+      {"title":"Satu catatan untuk setiap flok","text":"Catat tanggal, umur, populasi hidup, ayam mati atau afkir, penggunaan pakan, serta konsumsi air. Untuk layer, pisahkan telur layak jual dan telur rusak. Catat juga suhu minimum dan maksimum agar perubahan produksi memiliki konteks."},
+      {"title":"Bandingkan pola yang sebanding","text":"Lihat perubahan harian bersama bobot mingguan dan umur ayam. Penurunan konsumsi tidak cukup untuk menentukan penyebab; periksa pasokan air, pakan, kondisi kandang, dan kesehatan."},
+      {"title":"Rumus produksi telur","text":"Persentase produksi harian = jumlah telur hari itu ÷ jumlah ayam hidup hari itu × 100. Tuliskan dasar perhitungannya secara konsisten agar tidak tertukar dengan persentase yang memakai populasi awal."},
+      {"title":"Pisahkan penjualan dari laba","text":"Pendapatan = jumlah produk terjual × harga jual. Laba usaha baru dihitung setelah biaya bibit, pakan, tenaga kerja, energi, kesehatan, transportasi, dan biaya lain dikurangkan. Catat piutang secara terpisah dari uang yang sudah diterima."}
+    ],
+    "sources":[{"name":"Hy-Line Brown — Record Keeping for Flock Performance; rumus dan format pencatatan dijelaskan oleh unggas.net","url":"https://www.hyline.com/varieties/guide?languageid=3e6be941-6e5a-42f7-9809-09da73b29164&productid=d3b7c322-48b3-4cdf-9b4d-14f50d5987b3&typeid=3b213ee1-e07a-4485-a539-b8bef7de5694"}]
+  },
+  {
+    "slug":"sebelum-memulai-usaha-broiler-atau-layer","category":"pemula","title":"Sebelum memulai usaha broiler atau layer","summary":"Pilih sistem usaha setelah memahami kebutuhan ayam, biaya pemeliharaan, dan jalur penjualannya.",
+    "sections":[
+      {"title":"Tentukan produk yang akan dijual","text":"Broiler dipelihara untuk daging, sedangkan layer untuk telur. Perbedaan tujuan memengaruhi bibit, pakan, peralatan, dan lama pemeliharaan. Hubungi calon pembeli sebelum menentukan jumlah ayam."},
+      {"title":"Periksa kesiapan pemeliharaan","text":"Ayam komersial membutuhkan lingkungan, nutrisi, serta perlindungan kesehatan yang sesuai. Produksi intensif membuat ayam sangat bergantung pada penyediaan pakan dan air oleh pemelihara. Jangan menyamakan kebutuhan ayam komersial dengan ayam yang mencari makan sendiri."},
+      {"title":"Susun biaya dan tanggung jawab","text":"Daftar kebutuhan kandang, bibit, pakan, air, energi, tenaga kerja, serta pendampingan teknis. Tentukan siapa yang memeriksa ayam setiap hari. Perhitungkan modal untuk seluruh masa pemeliharaan dan perubahan harga jual."},
+      {"title":"Mulai dengan kapasitas yang mampu dikelola","text":"Sesuaikan populasi dengan fasilitas, tenaga, dan modal yang tersedia. Bila memakai kemitraan, baca pembagian biaya, penentuan harga, pencatatan, dan tanggung jawab saat terjadi kerugian. Simpan kesepakatan tertulis dan hindari mengandalkan perkiraan keuntungan saja."}
+    ],
+    "sources":[{"name":"FAO — Production systems; daftar persiapan usaha disusun oleh unggas.net","url":"https://www.fao.org/poultry-production-products/production/production-systems/"}]
+  }
+]
