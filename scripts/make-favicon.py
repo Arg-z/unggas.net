@@ -18,7 +18,7 @@ def ink_mask(path):
     return alpha.crop(alpha.getbbox())
 
 
-def compose(mask, size, margin, background=None):
+def compose(mask, size, margin, ink=INK, background=None):
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     if background:
         ImageDraw.Draw(canvas).rectangle((0, 0, size, size), fill=background)
@@ -27,9 +27,9 @@ def compose(mask, size, margin, background=None):
     w, h = max(1, round(mask.width * scale)), max(1, round(mask.height * scale))
     # Mask asli besar (ribuan px) diskala langsung ke ukuran target dengan LANCZOS: tepi tetap halus.
     m = mask.resize((w, h), Image.LANCZOS)
-    ink = Image.new("RGBA", (w, h), INK + (0,))
-    ink.putalpha(m)
-    canvas.alpha_composite(ink, ((size - w) // 2, (size - h) // 2))
+    ink_layer = Image.new("RGBA", (w, h), ink + (0,))
+    ink_layer.putalpha(m)
+    canvas.alpha_composite(ink_layer, ((size - w) // 2, (size - h) // 2))
     return canvas
 
 
@@ -38,13 +38,16 @@ def main():
     os.makedirs(out, exist_ok=True)
     mask = ink_mask(src)
     outputs = [
-        ("favicon-v7-32.png", 32, 0.04, None),
-        ("favicon-v7-192.png", 192, 0.06, None),
-        ("favicon-v7-512.png", 512, 0.06, None),
-        ("apple-touch-icon-v7.png", 180, 0.10, PAPER),  # iOS: latar kertas penuh, tanpa bingkai
+        ("favicon-v7-32.png", 32, 0.04, INK, None),
+        ("favicon-v7-192.png", 192, 0.06, INK, None),
+        ("favicon-v7-512.png", 512, 0.06, INK, None),
+        # Varian gelap: tinta warna kertas untuk tab browser bertema gelap (media="(prefers-color-scheme: dark)")
+        ("favicon-v7-dark-32.png", 32, 0.04, PAPER, None),
+        ("favicon-v7-dark-192.png", 192, 0.06, PAPER, None),
+        ("apple-touch-icon-v7.png", 180, 0.10, INK, PAPER),  # iOS: latar kertas penuh, tanpa bingkai
     ]
-    for name, size, margin, background in outputs:
-        compose(mask, size, margin, background).save(os.path.join(out, name), optimize=True)
+    for name, size, margin, ink, background in outputs:
+        compose(mask, size, margin, ink, background).save(os.path.join(out, name), optimize=True)
         print("tulis", name)
 
 
