@@ -2,7 +2,7 @@ require('dotenv').config({ quiet: true });
 const assert = require('assert/strict');
 const { Pool } = require('pg');
 const { chromium } = require('/home/ubuntu/uji-browser/node_modules/playwright');
-const news = require('./fred-news.cjs');
+const news = require('../fred-news.cjs');
 
 (async () => {
   const db = new Pool({ connectionString: process.env.DATABASE_URL });

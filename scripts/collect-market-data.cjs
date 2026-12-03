@@ -1,6 +1,6 @@
 require('dotenv').config({ quiet: true });
 const { Pool } = require('pg');
-const { definitions, schema } = require('./market-data.cjs');
+const { definitions, schema } = require('../market-data.cjs');
 (async () => {
   const key = require('fs').readFileSync(0, 'utf8').trim();
   if (!/^[a-z0-9]{32}$/.test(key)) throw Error('Format key FRED tidak sesuai');

@@ -131,7 +131,7 @@ const path = require('path');
       }
   }
   await Promise.allSettled([firecrawl(), tavily(), keenable()]);
-  const dir = path.join(__dirname, 'work', 'news-search');
+  const dir = path.join(__dirname, '..', 'work', 'news-search');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'discovery.json'),

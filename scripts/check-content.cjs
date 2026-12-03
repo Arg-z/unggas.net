@@ -2,8 +2,8 @@ require('dotenv').config({ quiet: true });
 const assert = require('assert/strict'),
   { chromium } = require('/home/ubuntu/uji-browser/node_modules/playwright'),
   { Pool } = require('pg'),
-  guides = require('./guides.json'),
-  adapter = require('./price-adapter.cjs'),
+  guides = require('../guides.json'),
+  adapter = require('../price-adapter.cjs'),
   fs = require('fs');
 (async () => {
   const parsed = adapter.extract(fs.readFileSync('probe-kebumen.html', 'utf8'));

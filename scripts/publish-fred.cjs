@@ -1,7 +1,7 @@
 require('dotenv').config({ quiet: true });
 const fs = require('fs');
 const { Pool } = require('pg');
-const news = require('./fred-news.cjs');
+const news = require('../fred-news.cjs');
 
 (async () => {
   const key = fs.readFileSync(0, 'utf8').trim();

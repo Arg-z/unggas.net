@@ -2,7 +2,7 @@ require('dotenv').config({ quiet: true });
 const assert = require('assert/strict');
 const { Pool } = require('pg');
 const { chromium } = require('/home/ubuntu/uji-browser/node_modules/playwright');
-const { relevant } = require('./relevance.cjs');
+const { relevant } = require('../relevance.cjs');
 (async () => {
   assert(relevant('WOAH urges stronger surveillance as bird flu outbreaks rise'));
   assert(relevant('Brazil chicken exports on course for record year'));

@@ -1,7 +1,7 @@
 const fs = require('fs');
 (async () => {
   const key = fs.readFileSync(0, 'utf8').trim();
-  const file = __dirname + '/work/news-search/discovery.json';
+  const file = __dirname + '/../work/news-search/discovery.json';
   const job = JSON.parse(fs.readFileSync(file, 'utf8'));
   for (const [scope, query] of [
     ['indonesia', 'JAPFA LPER ayam broiler jagung peternak Indonesia'],

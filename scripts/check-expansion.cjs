@@ -2,7 +2,7 @@ require('dotenv').config({ quiet: true });
 const assert = require('assert/strict');
 const { Pool } = require('pg');
 const { chromium } = require('/home/ubuntu/uji-browser/node_modules/playwright');
-const { definitions } = require('./market-data.cjs');
+const { definitions } = require('../market-data.cjs');
 (async () => {
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
   const counts = (await db.query('SELECT commodity,count(*)::int n FROM prices GROUP BY commodity')).rows;

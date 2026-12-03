@@ -1,6 +1,6 @@
 const fs = require('fs');
 const cheerio = require('cheerio');
-const { relevant, teaser } = require('./relevance.cjs');
+const { relevant, teaser } = require('../relevance.cjs');
 const allowed = [
   'antaranews.com',
   'detik.com',

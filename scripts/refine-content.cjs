@@ -1,6 +1,6 @@
 require('dotenv').config({ quiet: true });
 const { Pool } = require('pg'),
-  { relevant, teaser } = require('./relevance.cjs'),
+  { relevant, teaser } = require('../relevance.cjs'),
   Parser = require('rss-parser');
 (async () => {
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
