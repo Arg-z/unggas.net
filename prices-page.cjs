@@ -52,7 +52,7 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       <td><a href="${esc(r.source_url)}" rel="noopener">${esc(r.source_name)} ↗</a></td></tr>`).join('');
     const chartMarket = market || rows.find(r => r.region.includes('Rata-rata kota'))?.region || rows[0]?.region;
     const history = `<section id="riwayat" class="history"><h2>Riwayat harga</h2>
-      <form method="get" action="${req.path}#riwayat" class="market-filter">
+      <form method="get" action="${esc(req.path)}#riwayat" class="market-filter">
       ${city ? `<input type="hidden" name="daerah" value="${esc(city)}">` : ''}
       <div class="market-field"><label for="harga-pasar">Pasar</label><select id="harga-pasar" name="pasar"><option value="">Semua pasar</option>${markets.map(m =>
         `<option value="${esc(m)}"${market === m ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></div>

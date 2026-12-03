@@ -56,11 +56,8 @@ function compose(config, metadata, data, fetchedAt) {
   };
 }
 
-async function schema(db) {
-  await db.query(`ALTER TABLE articles ADD COLUMN IF NOT EXISTS content_kind text NOT NULL DEFAULT 'ringkasan';
-    ALTER TABLE articles ADD COLUMN IF NOT EXISTS content_blocks jsonb;
-    ALTER TABLE articles ADD COLUMN IF NOT EXISTS data_snapshot jsonb;`);
-}
+// Skema artikel dikelola terpusat di schema.cjs; fungsi ini tetap tersedia untuk script penerbit.
+const schema = db => require('./schema.cjs').ensureArticles(db);
 
 async function publish(db, reports) {
   const client = await db.connect();

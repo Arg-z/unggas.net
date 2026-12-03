@@ -6,10 +6,8 @@ const definitions = [
   { id: 'APU0000708111', name: 'Telur Grade A ukuran besar AS', provider: 'U.S. Bureau of Labor Statistics', region: 'Amerika Serikat', unit: 'dolar AS per lusin', expectedUnit: 'U.S. Dollars' },
   { id: 'APU0000706111', name: 'Ayam segar utuh AS', provider: 'U.S. Bureau of Labor Statistics', region: 'Amerika Serikat', unit: 'dolar AS per pound', expectedUnit: 'U.S. Dollars' }
 ];
-async function schema(db) {
-  await db.query(`CREATE TABLE IF NOT EXISTS market_series(id text PRIMARY KEY,name text NOT NULL,provider text NOT NULL,region text NOT NULL,unit text NOT NULL,source_url text NOT NULL,metadata jsonb NOT NULL,fetched_at timestamptz NOT NULL);
-    CREATE TABLE IF NOT EXISTS market_observations(series_id text REFERENCES market_series(id),period date NOT NULL,value numeric NOT NULL CHECK(value>0),original_value text NOT NULL,collected_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(series_id,period));`);
-}
+// Skema seri pasar dikelola terpusat di schema.cjs; fungsi ini tetap tersedia untuk script pengumpul data.
+const schema = db => require('./schema.cjs').ensureMarket(db);
 const format = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(Number(value));
 const month = value => new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
 function chart(rows, esc) {

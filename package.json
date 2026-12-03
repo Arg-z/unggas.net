@@ -1,13 +1,16 @@
 {
   "name": "unggas-portal",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Portal berita, panduan, dan data harga perunggasan Indonesia (unggas.net)",
+  "main": "server.cjs",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "for f in *.cjs scripts/*.cjs; do if [ -f \"$f\" ]; then node --check \"$f\" || exit 1; fi; done",
+    "format": "prettier --write \"*.cjs\" \"scripts/*.cjs\"",
+    "format:check": "prettier --check \"*.cjs\" \"scripts/*.cjs\"",
+    "smoke": "bash tests/routes.sh",
+    "test": "npm run check && npm run format:check"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
     "cheerio": "1.2.0",
@@ -16,5 +19,8 @@
     "helmet": "8.3.0",
     "pg": "8.23.1",
     "rss-parser": "3.13.0"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
   }
 }
