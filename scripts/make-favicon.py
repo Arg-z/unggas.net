@@ -42,6 +42,28 @@ def compose(mask, size, margin, ink=INK, background=None):
     return canvas
 
 
+def save_ico(path, frames):
+    """ICO dengan bingkai berbeda per ukuran (Pillow 12 tidak mendukung append_images untuk ICO):
+    container ICO standar yang berisi PNG per ukuran — diterima semua browser modern."""
+    import io
+    import struct
+
+    blobs = []
+    for size, im in frames:
+        buf = io.BytesIO()
+        im.save(buf, format="PNG", optimize=True)
+        blobs.append((size, buf.getvalue()))
+    with open(path, "wb") as f:
+        f.write(struct.pack("<HHH", 0, 1, len(blobs)))
+        offset = 6 + 16 * len(blobs)
+        for size, data in blobs:
+            b = size % 256  # 0 berarti 256 dalam format ICO
+            f.write(struct.pack("<BBBBHHII", b, b, 0, 0, 1, 32, len(data), offset))
+            offset += len(data)
+        for _, data in blobs:
+            f.write(data)
+
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -60,13 +82,22 @@ def main():
         ("favicon-v8-512.png", 512, 0.06, mask, INK, None),
         ("favicon-v8-dark-32.png", 32, 0.04, bold32, PAPER, None),
         ("favicon-v8-dark-192.png", 192, 0.06, mask, PAPER, None),
-        ("favicon-v8.ico", 256, 0.05, mask, INK, None),  # 16/32/48/64 dalam satu file
+        ("favicon-v8.ico", 256, 0.06, mask, INK, None),  # bingkai per ukuran, lihat save_ico
         ("apple-touch-icon-v8.png", 180, 0.10, mask, INK, PAPER),  # iOS: latar kertas penuh
     ]
     for name, size, margin, m, ink, background in outputs:
         image = compose(m, size, margin, ink, background)
         if name.endswith(".ico"):
-            image.save(os.path.join(out, name), sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+            # 16 px = siluet kepala, 32 px = bentuk tebal, 48/64 px = bentuk asli; 128/256 = bentuk asli
+            save_ico(
+                os.path.join(out, name),
+                [
+                    (16, compose(bold16, 16, 0.03, ink, None)),
+                    (32, compose(bold32, 32, 0.04, ink, None)),
+                    (48, compose(mask, 48, 0.05, ink, None)),
+                    (64, compose(mask, 64, 0.05, ink, None)),
+                ],
+            )
         else:
             image.save(os.path.join(out, name), optimize=True)
         print("tulis", name)
