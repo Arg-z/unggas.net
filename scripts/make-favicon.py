@@ -41,13 +41,19 @@ def main():
         ("favicon-v8-32.png", 32, 0.04, INK, None),
         ("favicon-v8-192.png", 192, 0.06, INK, None),
         ("favicon-v8-512.png", 512, 0.06, INK, None),
+        ("favicon.ico", 256, 0.05, INK, None),  # fallback jalur bawaan browser
         # Varian gelap: tinta warna kertas untuk tab browser bertema gelap (media="(prefers-color-scheme: dark)")
         ("favicon-v8-dark-32.png", 32, 0.04, PAPER, None),
         ("favicon-v8-dark-192.png", 192, 0.06, PAPER, None),
         ("apple-touch-icon-v8.png", 180, 0.10, INK, PAPER),  # iOS: latar kertas penuh, tanpa bingkai
     ]
     for name, size, margin, ink, background in outputs:
-        compose(mask, size, margin, ink, background).save(os.path.join(out, name), optimize=True)
+        image = compose(mask, size, margin, ink, background)
+        if name.endswith(".ico"):
+            # Jalur bawaan /favicon.ico untuk browser yang mengabaikan link ikon: 16/32/48/64 px dalam satu file
+            image.save(os.path.join(out, name), sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+        else:
+            image.save(os.path.join(out, name), optimize=True)
         print("tulis", name)
 
 
