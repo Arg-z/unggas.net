@@ -1,6 +1,6 @@
-# Membuat favicon unggas.net (v6) dari gambar merek brand/rooster.png (tinta hitam di atas latar putih).
-# Latar putih dijadikan transparan, lalu tinta hitam diletakkan di atas ubin kertas #fafaf8 berbingkai
-# tinta #111 supaya tetap terlihat di tab browser bertema gelap dan konsisten dengan tema situs.
+# Membuat favicon unggas.net (v7) dari gambar merek brand/rooster.png (tinta hitam di atas latar putih).
+# Latar putih dijadikan transparan sehingga hanya tinta ayam yang tampil, tanpa ubin/bingkai.
+# Ikon iOS (apple-touch-icon) diberi latar polos warna kertas karena iOS menggambar transparansi sebagai hitam.
 # Pakai (dari root repo):  python scripts/make-favicon.py brand/rooster.png public
 import os
 import sys
@@ -18,16 +18,10 @@ def ink_mask(path):
     return alpha.crop(alpha.getbbox())
 
 
-def compose(mask, size, margin, rounded):
+def compose(mask, size, margin, background=None):
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(canvas)
-    if rounded:
-        border = max(1, round(size * 0.03))
-        radius = round(size * 0.20)
-        draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=radius, fill=INK)
-        draw.rounded_rectangle((border, border, size - 1 - border, size - 1 - border), radius=radius - border, fill=PAPER)
-    else:
-        draw.rectangle((0, 0, size, size), fill=PAPER)
+    if background:
+        ImageDraw.Draw(canvas).rectangle((0, 0, size, size), fill=background)
     inner = size * (1 - 2 * margin)
     scale = min(inner / mask.width, inner / mask.height)
     w, h = max(1, round(mask.width * scale)), max(1, round(mask.height * scale))
@@ -44,13 +38,13 @@ def main():
     os.makedirs(out, exist_ok=True)
     mask = ink_mask(src)
     outputs = [
-        ("favicon-v6-32.png", 32, 0.05, True),
-        ("favicon-v6-192.png", 192, 0.09, True),
-        ("favicon-v6-512.png", 512, 0.09, True),
-        ("apple-touch-icon-v6.png", 180, 0.11, False),  # iOS: ubin penuh, sudut dibulatkan sistem
+        ("favicon-v7-32.png", 32, 0.04, None),
+        ("favicon-v7-192.png", 192, 0.06, None),
+        ("favicon-v7-512.png", 512, 0.06, None),
+        ("apple-touch-icon-v7.png", 180, 0.10, PAPER),  # iOS: latar kertas penuh, tanpa bingkai
     ]
-    for name, size, margin, rounded in outputs:
-        compose(mask, size, margin, rounded).save(os.path.join(out, name), optimize=True)
+    for name, size, margin, background in outputs:
+        compose(mask, size, margin, background).save(os.path.join(out, name), optimize=True)
         print("tulis", name)
 
 
