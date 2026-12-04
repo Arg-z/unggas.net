@@ -29,6 +29,36 @@ app.use('/internal', (req, res, next) => {
 });
 app.use(express.urlencoded({ extended: false, limit: '24kb' }));
 app.use('/assets', express.static(__dirname + '/public', { maxAge: '1d' }));
+// URL kanonik: satu bentuk per halaman. Trailing slash, huruf besar, dan /index.html
+// diarahkan 301 ke bentuk kanonik agar Google tidak melihat dua halaman identik.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const raw = req.path;
+  if (raw.startsWith('/assets/') || raw.startsWith('/internal')) return next();
+  // /harga/internasional/<ID>: ID seri dari sumber (FRED) peka huruf besar, jadi hanya
+  // prefix yang dinormalkan; ID dibiarkan apa adanya.
+  if (/^\/harga\/internasional\//i.test(raw)) {
+    const id = raw.slice('/harga/internasional/'.length).replace(/\/+$/, '');
+    const canon = '/harga/internasional/' + id;
+    if (canon === raw) return next();
+    const q0 = req.originalUrl.indexOf('?');
+    return res.redirect(301, canon + (q0 > -1 ? req.originalUrl.slice(q0) : ''));
+  }
+  let target = raw;
+  if (target === '/index.html') target = '/';
+  if (target.length > 1 && target.endsWith('/')) target = target.replace(/\/+$/, '') || '/';
+  if (target !== target.toLowerCase()) target = target.toLowerCase();
+  if (target === raw) return next();
+  const qs = req.originalUrl.indexOf('?');
+  return res.redirect(301, target + (qs > -1 ? req.originalUrl.slice(qs) : ''));
+});
+// URL lama yang pernah terindeks tapi halamannya sudah tidak ada.
+for (const [from, to] of [
+  ['/privasi', '/kebijakan'],
+  ['/ketentuan', '/kebijakan'],
+  ['/diskusi', '/'],
+  ['/masuk', '/']
+]) app.get(from, (req, res) => res.redirect(301, to));
 // Jalur bawaan /favicon.ico untuk pembaca yang tidak membaca link ikon; berisi ikon ayam yang sama.
 app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
 const commodities = require('./commodities.cjs');
@@ -68,24 +98,61 @@ const nav = [
   ['/cari', 'Cari']
 ];
 // Data terstruktur (JSON-LD) untuk setiap halaman yang dirender lewat layout().
-function jsonLd(title, path, body) {
-  const type = path.startsWith('/berita/artikel/')
-    ? 'NewsArticle'
-    : path.split('/')[1] === 'panduan' && path.split('/').length === 4
-      ? 'Article'
-      : 'WebPage';
-  const data = {
-    '@context': 'https://schema.org',
-    '@type': type,
-    headline: title,
-    url: 'https://unggas.net' + path,
-    inLanguage: body.includes('<h1 lang="en">') ? 'en' : 'id',
-    publisher: { '@type': 'Organization', name: 'unggas.net' }
-  };
-  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+// Deskripsi unik per halaman: ambil teks utama dari body, buang tag, potong ~155 karakter.
+function describe(body) {
+  const text = String(body || '')
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length <= 155) return text || 'Harga, berita, dan panduan perunggasan Indonesia.';
+  const cut = text.slice(0, 155);
+  const space = cut.lastIndexOf(' ');
+  return (space > 90 ? cut.slice(0, space) : cut).replace(/[.,;:\s]+$/, '') + '…';
 }
-function layout(title, body, path = '/') {
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="Berita, panduan, dan data harga perunggasan Indonesia. Telusuri sumber dan tanggal setiap pembaruan."><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${path.startsWith('/berita/artikel/') ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="Berita, panduan, dan data harga perunggasan Indonesia."><meta property="og:url" content="https://unggas.net${esc(path)}"><meta name="twitter:card" content="summary">${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-v8-32.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="https://unggas.net${esc(path)}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="stylesheet" href="/assets/style.css?v=20261201-2"><link rel="stylesheet" href="/assets/content-v10.css"><link rel="stylesheet" href="/assets/navigation-v1.css?v=2">${jsonLd(title, path, body)}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
+const SITE = 'https://unggas.net';
+const OG_IMAGE = SITE + '/assets/og-image.jpg';
+function pageType(path) {
+  if (path.startsWith('/berita/artikel/')) return 'article';
+  if (path.split('/').length === 4 && path.startsWith('/panduan/')) return 'article';
+  return 'website';
+}
+function jsonLd(title, path, body, desc, image) {
+  const type = pageType(path) === 'article' ? (/^\/berita\/artikel\//.test(path) ? 'NewsArticle' : 'Article') : 'WebPage';
+  const org = { '@type': 'Organization', name: 'unggas.net', url: SITE, logo: { '@type': 'ImageObject', url: SITE + '/assets/favicon-v8-512.png' } };
+  const isArticle = pageType(path) === 'article';
+  const data = isArticle
+    ? {
+        '@context': 'https://schema.org',
+        '@type': type,
+        headline: title,
+        description: desc,
+        url: SITE + path,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': SITE + path },
+        image: [image || OG_IMAGE],
+        inLanguage: body.includes('<h1 lang="en">') ? 'en' : 'id',
+        publisher: org
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: title,
+        description: desc,
+        url: SITE + path,
+        inLanguage: 'id',
+        isPartOf: { '@type': 'WebSite', name: 'unggas.net', url: SITE },
+        publisher: org
+      };
+  const graph = [data, org, { '@type': 'WebSite', url: SITE, name: 'unggas.net', inLanguage: 'id', publisher: org }];
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+}
+function layout(title, body, path = '/', opts = {}) {
+  const desc = opts.desc || describe(body);
+  const image = opts.image || OG_IMAGE;
+  const type = opts.type || pageType(path);
+  const canonical = SITE + path;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="${esc(desc)}"><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${type}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${image}">${opts.noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="${canonical}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="preload" href="/assets/font-0.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-4.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/style.css?v=20261204-1"><link rel="stylesheet" href="/assets/content-v10.css?v=20261204-3"><link rel="stylesheet" href="/assets/navigation-v1.css?v=20261204-1">${jsonLd(title, path, body, desc, image)}${opts.extraLd || ''}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/apa-itu-unggas">Apa itu unggas</a><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
 }
 function heading(k, t, desc = '') {
   return `<div class="intro"><p class="eyebrow">${k}</p><h1>${t}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div>`;
@@ -116,6 +183,7 @@ require('./prices-page.cjs')({ app, db, commodities, layout, heading, esc, date,
 require('./fred-news.cjs').register({ app, db, layout, heading, esc, date, articleRows });
 require('./international.cjs')({ app, db, layout, heading, esc, articleRows });
 const content = require('./content.cjs')({ app, db, layout, heading, esc, date, articleRows, guideCats });
+require('./pillar.cjs')({ app, db, layout, heading, esc, date, commodities });
 function guideLinks() {
   return content.list(content.guides);
 }
@@ -131,7 +199,9 @@ app.get('/', async (req, res) => {
   res.send(
     layout(
       'Harga dan kabar perunggasan Indonesia',
-      `${heading('Harga · Berita · Panduan', 'Dari pasar.<br>Untuk peternak.', 'Pantau harga ayam, telur, DOC, dan pakan. Ikuti kabar yang memengaruhi usaha ternak Anda.')}<section class="section"><div class="section-head"><h2>Harga unggas</h2><a href="/harga">Lihat semua harga →</a></div>${await homeRegions()}${await priceCards()}<p class="note">Saat ini harga terverifikasi berasal dari pasar Pekanbaru dan Kebumen; wilayah lain menyusul begitu sumber resminya tersedia. Harga mengikuti tanggal, wilayah, dan tipe harga dari sumber. <a href="/tentang-data">Baca metode data</a>.</p></section><div class="editorial-grid"><section class="section"><div class="section-head"><h2>Kabar perunggasan</h2><a href="/berita">Semua berita ↗</a></div>${articleRows(rows)}</section><aside><p class="eyebrow">Catatan data</p><h2>Harga yang jelas asalnya.</h2><p>Setiap angka disertai sumber, wilayah, satuan, dan tanggal pencatatan.</p><p>Saat sumber belum tersedia, harga ditampilkan sebagai tidak tersedia.</p><a href="/tentang-data">Kenali sumber data ↗</a><div class="aside-rule"></div><p class="eyebrow">Panduan praktis</p><h3>Mulai dari kandang.</h3><p>Temukan topik broiler, layer, pakan, kesehatan, dan manajemen.</p><a href="/panduan">Buka pusat panduan ↗</a></aside></div><section class="section"><div class="section-head"><h2>Pengetahuan di kandang</h2><a href="/panduan">Semua panduan ↗</a></div>${guideLinks()}</section>`
+      `${heading('Harga · Berita · Panduan', 'Harga unggas dari pasar.<br>Untuk peternak.', 'Pantau harga ayam, telur, DOC, dan pakan. Ikuti kabar yang memengaruhi usaha ternak Anda.')}<section class="section"><div class="section-head"><h2>Harga unggas</h2><a href="/harga">Lihat semua harga →</a></div>${await homeRegions()}${await priceCards()}<p class="note">Saat ini harga terverifikasi berasal dari pasar Pekanbaru dan Kebumen; wilayah lain menyusul begitu sumber resminya tersedia. Harga mengikuti tanggal, wilayah, dan tipe harga dari sumber. <a href="/tentang-data">Baca metode data</a>.</p></section><div class="editorial-grid"><section class="section"><div class="section-head"><h2>Kabar perunggasan</h2><a href="/berita">Semua berita ↗</a></div>${articleRows(rows)}</section><aside><p class="eyebrow">Catatan data</p><h2>Harga yang jelas asalnya.</h2><p>Setiap angka disertai sumber, wilayah, satuan, dan tanggal pencatatan.</p><p>Saat sumber belum tersedia, harga ditampilkan sebagai tidak tersedia.</p><a href="/tentang-data">Kenali sumber data ↗</a><div class="aside-rule"></div><p class="eyebrow">Panduan praktis</p><h3>Mulai dari kandang.</h3><p>Temukan topik broiler, layer, pakan, kesehatan, dan manajemen.</p><a href="/panduan">Buka pusat panduan ↗</a><div class="aside-rule"></div><p class="eyebrow">Dasar</p><h3>Baru mulai beternak?</h3><p>Kenali dulu apa itu unggas, jenis yang umum diternakkan, dan urutan langkah memulainya.</p><a href="/apa-itu-unggas">Apa itu unggas ↗</a></aside></div><section class="section"><div class="section-head"><h2>Pengetahuan di kandang</h2><a href="/panduan">Semua panduan ↗</a></div>${guideLinks()}</section>`,
+      '/',
+      { desc: 'Harga unggas hari ini: telur ayam ras, daging ayam, DOC, dan pakan dari sumber resmi, lengkap dengan wilayah, satuan, dan tanggal. Plus berita dan panduan beternak.' }
     )
   );
 });
@@ -153,7 +223,15 @@ app.get('/berita/artikel/:id/:slug', async (req, res) => {
     layout(
       a.title,
       `<a class="breadcrumb" href="/berita">Berita / ${esc(a.category)}</a><article class="article">${heading(esc(a.category), esc(a.title)).replace('<h1>', '<h1 lang="' + esc(a.language || 'id') + '">')}<p class="byline">${esc(a.source_name)} · ${a.source_scope === 'internasional' ? 'Sumber internasional · Bahasa Inggris · ' : ''}${date(a.published_at)}</p><p class="lead" lang="${esc(a.language || 'id')}">${esc(a.summary || 'Sumber tidak menyertakan ringkasan. Baca berita selengkapnya di situs penerbit.')}</p><a class="button" href="${esc(a.article_url)}" rel="noopener noreferrer">Baca di ${esc(a.source_name)} ↗</a><p class="note">Ringkasan berasal dari metadata penerbit. Hak cipta artikel tetap milik sumber.</p></article><section class="section"><h2>Berita terkait</h2>${articleRows(related.rows)}</section>`,
-      req.path
+      req.path,
+      {
+        desc: (clean(a.summary || '').slice(0, 152) || a.title).replace(/[.,;:\s]+$/, '') + ' · ' + a.source_name,
+        noindex: a.language === 'en' && a.content_kind !== 'analisis_data',
+        type: 'article',
+        image: require('fs').existsSync(__dirname + '/public/og/' + a.id + '.jpg')
+          ? 'https://unggas.net/assets/og/' + a.id + '.jpg'
+          : undefined
+      }
     )
   );
 });
@@ -267,7 +345,11 @@ app.post('/internal/article', async (req, res) => {
   await db.query('UPDATE articles SET visible=$1 WHERE id=$2', [req.body.visible === 'true', req.body.id]);
   res.redirect(303, '/internal');
 });
-app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /internal\nSitemap: https://unggas.net/sitemap.xml'));
+app.get('/robots.txt', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=600, must-revalidate');
+  res.set('CDN-Cache-Control', 'max-age=600');
+  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /internal\nDisallow: /cari\n\nSitemap: https://unggas.net/sitemap.xml');
+});
 app.get('/rss.xml', async (req, res) => {
   const { rows } = await db.query('SELECT * FROM articles WHERE visible=true ORDER BY published_at DESC LIMIT 30');
   res

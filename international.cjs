@@ -41,7 +41,15 @@ module.exports = function ({ app, db, layout, heading, esc, articleRows }) {
       <p class="tabs-label">Topik berita</p><nav class="tabs news-tabs" aria-label="Pilih topik berita"><a href="${href('/berita')}" ${!topic ? 'aria-current="page"' : ''}>Semua topik</a>${categories.map((c) => `<a href="${href('/berita/' + c)}" ${topic === c ? 'aria-current="page"' : ''}>${c[0].toUpperCase() + c.slice(1)}</a>`).join('')}</nav><p class="tabs-label">Sumber</p><nav class="tabs news-tabs" aria-label="Pilih sumber berita">${sources.map(([value, label]) => `<a href="${href(topic ? '/berita/' + topic : '/berita', { sumber: value })}" ${scope === value ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
       <section aria-label="Daftar berita">${articleRows(rows.slice(0, 20))}</section>
       <div class="pagination">${page > 1 ? `<a href="${href(req.path, { halaman: String(page - 1) })}">← Sebelumnya</a>` : ''}<span>Halaman ${page}</span>${rows.length > 20 ? `<a href="${href(req.path, { halaman: String(page + 1) })}">Berikutnya →</a>` : ''}</div>`,
-        req.path
+        req.path,
+        {
+          desc:
+            scope === 'internasional'
+              ? 'Kabar perunggasan dunia dari The Poultry Site, Zootecnica, dan Infovet, diringkas dengan tautan ke artikel asli.'
+              : scope === 'indonesia'
+                ? 'Berita perunggasan dari media Indonesia: harga, kebijakan, wabah, dan usaha peternakan rakyat.'
+                : 'Kabar perunggasan Indonesia dan dunia: harga, wabah, kebijakan, dan usaha ternak, dengan tautan ke sumber aslinya.'
+        }
       )
     );
   });

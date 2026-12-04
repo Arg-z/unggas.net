@@ -60,6 +60,7 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       ...commodities.map(([key, label]) => link(priceUrl(key, city, days), label, key === slug))
     ].join('');
     const title = item ? item[1] : 'Harga perunggasan';
+    const label = item ? item[1] : 'perunggasan';
     const summaries = latest
       .map(
         (r) => `<article class="quote"><h3>${esc(name(r.commodity))}</h3>
@@ -108,7 +109,12 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       }</section>
       ${latest.length ? history : ''}
       <div class="price-more"><a href="/tentang-data">Sumber & metode</a><a href="/harga/internasional">Data pasar internasional →</a></div></div>`,
-        req.path
+        req.path,
+        {
+          desc: city
+            ? `Harga ${label.toLowerCase()} di ${city} menurut sumber resmi, disertai satuan, tipe harga, dan tanggal pencatatan.`
+            : `${item ? 'Harga ' + label.toLowerCase() + ' terbaru' : 'Harga unggas terbaru'} dari sumber resmi per daerah, dengan satuan, tipe harga, dan tanggal pencatatan yang dapat diperiksa.`
+        }
       )
     );
   });

@@ -32,7 +32,12 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
       layout(
         cat ? 'Panduan ' + cat : 'Pusat panduan',
         `${heading('Pengetahuan di kandang', cat ? 'Panduan ' + esc(cat) : 'Pusat panduan', 'Langkah praktis untuk pemeliharaan unggas, dengan rujukan yang dapat Anda periksa.')}<div class="tabs"><a href="/panduan" ${!cat ? 'aria-current="page"' : ''}>Semua panduan</a>${guideCats.map((c) => `<a href="/panduan/${c}" ${cat === c ? 'aria-current="page"' : ''}>${c[0].toUpperCase() + c.slice(1)}</a>`).join('')}</div><p class="note">${selected.length} panduan tersedia · Artikel disusun oleh unggas.net.</p>${list(selected)}`,
-        req.path
+        req.path,
+        {
+          desc: cat
+            ? `Panduan ${cat} untuk peternak unggas: langkah praktis di kandang, disusun unggas.net dengan rujukan yang dapat diperiksa.`
+            : 'Panduan beternak unggas: broiler, layer, pakan, kesehatan, kandang, dan manajemen. Langkah praktis dengan rujukan yang dapat diperiksa.'
+        }
       )
     );
   });
@@ -60,13 +65,16 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
       layout(
         'Pencarian',
         `${heading('Berita · Panduan · Harga', 'Cari informasi unggas')}<form class="search" action="/cari"><label for="q">Cari berita, panduan, atau komoditas</label><div><input id="q" name="q" maxlength="200" value="${esc(q)}" placeholder="Misalnya: pakan atau biosekuriti"><button>Cari</button></div></form>${q ? `<p>Hasil untuk “${esc(q)}”</p>` : ''}${commodities.length ? `<h2>Komoditas</h2><div class="tabs">${commodities.map((c) => `<a href="/harga/${c[0]}">${c[1]} ↗</a>`).join('')}</div>` : ''}${found.length ? `<section class="section"><h2>Panduan</h2>${list(found)}</section>` : ''}<section class="section"><h2>Berita</h2>${articleRows(rows.slice(0, 20))}</section><div class="pagination">${page > 1 ? `<a href="?q=${encodeURIComponent(q)}&halaman=${page - 1}">← Sebelumnya</a>` : ''}<span>Halaman ${page}</span>${rows.length > 20 ? `<a href="?q=${encodeURIComponent(q)}&halaman=${page + 1}">Berikutnya →</a>` : ''}</div>`,
-        req.path
+        req.path,
+        { noindex: true, desc: 'Cari berita, panduan, dan komoditas perunggasan di unggas.net.' }
       )
     );
   });
   app.get('/sitemap.xml', async (req, res) => {
     const today = new Date().toISOString().slice(0, 10);
-    const { rows } = await db.query('SELECT id,slug,published_at FROM articles WHERE visible=true ORDER BY id DESC LIMIT 5000');
+    const { rows } = await db.query(
+      "SELECT id,slug,published_at FROM articles WHERE visible=true AND language='id' ORDER BY id DESC LIMIT 5000"
+    );
     const urls = [
       '/',
       '/harga',
@@ -81,6 +89,7 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
       '/berita/internasional',
       '/berita/indonesia',
       '/panduan',
+      '/apa-itu-unggas',
       '/tentang-data',
       '/tentang',
       '/kebijakan',
@@ -88,13 +97,19 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
       ...guides.map(url)
     ];
     const entries = urls
-      .map((u) => ({ u, lm: today }))
-      .concat(rows.map((a) => ({ u: '/berita/artikel/' + a.id + '/' + a.slug, lm: new Date(a.published_at).toISOString().slice(0, 10) })));
+      .map((u) => ({ u, lm: null }))
+      .concat(rows.map((a) => ({
+        u: '/berita/artikel/' + a.id + '/' + a.slug,
+        lm: new Date(a.published_at).toISOString().slice(0, 10)
+      })));
     const body =
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      entries.map((e) => '<url><loc>https://unggas.net' + esc(e.u) + '</loc><lastmod>' + e.lm + '</lastmod></url>').join('') +
+      entries
+        .map((e) => '<url><loc>https://unggas.net' + esc(e.u) + '</loc>' + (e.lm ? '<lastmod>' + e.lm + '</lastmod>' : '') + '</url>')
+        .join('') +
       '</urlset>';
-    res.type('xml').send(body);
+    res.set('Cache-Control', 'public, max-age=600, must-revalidate');
+    res.type('application/xml').send(body);
   });
   return { list, guides };
 };

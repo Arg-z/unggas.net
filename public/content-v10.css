@@ -45,3 +45,13 @@
   .topline{font-size:11px}
 }
 
+/* Daftar definisi halaman pilar: istilah tebal, keterangan di bawahnya */
+.def-list{margin:24px 0;padding:0}
+.def-list dt{font-weight:600;font-size:17px;margin-top:20px}
+.def-list dt:first-child{margin-top:0}
+.def-list dd{margin:6px 0 0;padding:0;color:var(--ink);max-width:70ch}
+@media(max-width:639px){.def-list dt{font-size:16px}.def-list dd{font-size:15px}}
+
+/* Tautan daftar isi harus terbaca sebagai tautan, bukan paragraf */
+.guide-toc a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;color:var(--ink)}
+.guide-toc a:hover{opacity:.65}
