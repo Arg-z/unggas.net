@@ -13,14 +13,25 @@ const slug = (s) =>
 const canonical = (s) => s.replace(/\/\/$/, '').replace(/\/$/, '').replace('://www.', '://');
 async function main() {
   const report = JSON.parse(fs.readFileSync('work/news-search/verified.json'));
-  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  const db = new Pool({ connectionString: process.env.DATABASE_URL, ...require('../database.cjs').poolOptions });
+  const client = await db.connect();
   const result = { added: [], duplicates: 0, held: [] };
   try {
-    await db.query('BEGIN');
-    await db.query(
+    await client.query('BEGIN');
+    await client.query(
       `CREATE TABLE IF NOT EXISTS news_discoveries(id serial PRIMARY KEY,provider text NOT NULL,discovered_url text NOT NULL,article_id integer REFERENCES articles(id),discovered_at timestamptz NOT NULL DEFAULT now(),UNIQUE(provider,discovered_url))`
     );
     for (const a of report.accepted) {
+      if (
+        !require('../validation.cjs').externalUrl(a.article_url) ||
+        !Number.isFinite(Date.parse(a.published_at)) ||
+        new Date(a.published_at) > new Date() ||
+        !['indonesia', 'internasional'].includes(a.source_scope) ||
+        !['id', 'en'].includes(a.language)
+      ) {
+        result.held.push({ title: a.title, reason: 'invalid article metadata' });
+        continue;
+      }
       if (!relevant(a.title, a.summary)) {
         result.held.push({ title: a.title, reason: 'not poultry news' });
         continue;
@@ -30,7 +41,7 @@ async function main() {
         continue;
       }
       const normalized = slug(a.title);
-      const near = await db.query(
+      const near = await client.query(
         `SELECT id,article_url,normalized_title FROM articles WHERE article_url=$1 OR normalized_title=$2 OR published_at BETWEEN $3::timestamptz-interval '72 hours' AND $3::timestamptz+interval '72 hours'`,
         [a.article_url, normalized, a.published_at]
       );
@@ -55,7 +66,7 @@ async function main() {
           .load('<div>' + a.summary + '</div>')('div')
           .first()
           .text();
-        const inserted = await db.query(
+        const inserted = await client.query(
           `INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category,source_scope,language) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING RETURNING id`,
           [a.title, normalized, normalized, summary, a.source_name, a.article_url, a.published_at, category, a.source_scope, a.language]
         );
@@ -72,28 +83,29 @@ async function main() {
           path: '/berita/artikel/' + id + '/' + normalized
         });
       }
-      await db.query(`INSERT INTO news_discoveries(provider,discovered_url,article_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, [
+      await client.query(`INSERT INTO news_discoveries(provider,discovered_url,article_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, [
         a.provider,
         a.discovered_url,
         id
       ]);
-      await db.query(
+      await client.query(
         `INSERT INTO sources(name,type,url,last_success) VALUES($1,'penerbit berita',$2,now()) ON CONFLICT(name) DO UPDATE SET last_success=now()`,
         [a.source_name, new URL(a.article_url).origin]
       );
     }
-    await db.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [
+    await client.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [
       'Pencarian Firecrawl, Keenable, Tavily',
       'berhasil',
       result.added.length
     ]);
-    await db.query('COMMIT');
+    await client.query('COMMIT');
     fs.writeFileSync('work/news-search/import-result.json', JSON.stringify(result, null, 2), { mode: 0o600 });
     console.log(JSON.stringify(result, null, 2));
   } catch (e) {
-    await db.query('ROLLBACK');
+    await client.query('ROLLBACK');
     throw e;
   } finally {
+    client.release();
     await db.end();
   }
 }

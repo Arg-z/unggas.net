@@ -1,4 +1,5 @@
 const cheerio = require('cheerio');
+const { calendarDate, todayWib } = require('./validation.cjs');
 const configs = [
   {
     commodity: 'telur',
@@ -31,7 +32,7 @@ function extract(html, config) {
   const monthNumber = months[headingDate[2].toLowerCase().slice(0, 3)];
   if (!monthNumber) throw Error('Bulan sumber tidak dikenal');
   const observedAt = iso(Number(headingDate[3]), monthNumber, Number(headingDate[1]));
-  if (new Date(observedAt) > new Date()) throw Error('Tanggal sumber berada di masa depan');
+  if (!calendarDate(observedAt) || observedAt > todayWib()) throw Error('Tanggal sumber berada di masa depan');
   const snap = $('[wire\\:snapshot]')
     .toArray()
     .map((e) => JSON.parse($(e).attr('wire:snapshot')))
@@ -41,7 +42,8 @@ function extract(html, config) {
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const rows = new Map();
   function add(market, date, price) {
-    if (price === null || !Number.isFinite(price) || price <= 0 || new Date(date) > new Date(observedAt)) return;
+    if (!calendarDate(date)) throw Error('Tanggal pengamatan tidak valid');
+    if (price === null || !Number.isFinite(price) || price <= 0 || date > observedAt) return;
     const region = 'Pekanbaru · ' + market;
     const key = region + ':' + date;
     const record = {
@@ -119,27 +121,7 @@ async function start(db) {
       for (const c of configs) {
         try {
           const { rows } = extract(await require('./safe-fetch.cjs').fetchText(c.url), c);
-          const client = await db.connect();
-          let count = 0;
-          try {
-            await client.query('BEGIN');
-            for (const r of rows) {
-              const result = await client.query(
-                `INSERT INTO prices(commodity,price,unit,region,price_type,source_name,source_url,observed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
-                ON CONFLICT(commodity,region,price_type,source_name,observed_at) DO UPDATE SET price=excluded.price,collected_at=now() WHERE prices.price<>excluded.price`,
-                [r.commodity, r.price, r.unit, r.region, r.price_type, r.source_name, r.source_url, r.observed_at]
-              );
-              count += result.rowCount;
-            }
-            await client.query('UPDATE sources SET last_success=now() WHERE name=$1', [c.name]);
-            await client.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [c.name, 'berhasil', count]);
-            await client.query('COMMIT');
-          } catch (e) {
-            await client.query('ROLLBACK');
-            throw e;
-          } finally {
-            client.release();
-          }
+          await require('./price-ingestion.cjs').storePrices(db, rows, c.name);
         } catch (e) {
           await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,0,$3)', [
             c.name,
@@ -149,11 +131,10 @@ async function start(db) {
         }
       }
     } finally {
-      require('./price-cache.cjs').invalidate();
       running = false;
     }
   }
   await run();
-  setInterval(run, 60 * 60 * 1000).unref();
+  setInterval(() => run().catch((error) => console.error('Regional sync failed:', error.code || error.name)), 60 * 60 * 1000).unref();
 }
 module.exports = { configs, extract, start };

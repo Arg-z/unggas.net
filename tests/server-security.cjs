@@ -37,6 +37,7 @@ before(async () => {
       if (/^(INSERT INTO prices|UPDATE articles SET visible)/.test(sql)) mutations.push({ sql, values });
       return { rows: [], rowCount: 0 };
     }
+    async connect() { return { query: this.query.bind(this), release() {} }; }
     async end() {}
   }
   const substitutes = {

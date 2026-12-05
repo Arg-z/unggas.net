@@ -5,8 +5,9 @@ const express = require('express'),
   helmet = require('helmet'),
   crypto = require('crypto');
 const app = express(),
-  db = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 }),
+  db = new Pool({ connectionString: process.env.DATABASE_URL, ...require('./database.cjs').poolOptions }),
   rss = new Parser({ timeout: 20000 });
+if (typeof db.on === 'function') db.on('error', (error) => console.error('Idle database connection error:', error.code || error.name));
 // Header yang sudah diatur nginx (snippets/security-headers.conf) dimatikan di sini supaya tidak terkirim
 // ganda dengan nilai berbeda, misalnya X-Frame-Options SAMEORIGIN (helmet) vs DENY (nginx).
 app.use(
@@ -34,7 +35,7 @@ app.use('/assets', express.static(__dirname + '/public', { maxAge: '1d' }));
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const raw = req.path;
-  if (raw.startsWith('//') || raw.includes('\\\\')) return res.sendStatus(400);
+  if (raw.startsWith('//') || raw.includes('\\')) return res.sendStatus(400);
   if (raw.startsWith('/assets/') || raw.startsWith('/internal')) return next();
   // /harga/internasional/<ID>: ID seri dari sumber (FRED) peka huruf besar, jadi hanya
   // prefix yang dinormalkan; ID dibiarkan apa adanya.
@@ -64,7 +65,7 @@ for (const [from, to] of [
 // Jalur bawaan /favicon.ico untuk pembaca yang tidak membaca link ikon; berisi ikon ayam yang sama.
 app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
 const commodities = require('./commodities.cjs');
-const { todayWib, validId, priceInput } = require('./validation.cjs');
+const { todayWib, validId, priceInput, externalUrl } = require('./validation.cjs');
 const priceCache = require('./price-cache.cjs');
 const sources = [
   ['The Poultry Site', 'rss internasional', 'https://www.thepoultrysite.com/news.rss', 'internasional'],
@@ -385,65 +386,70 @@ async function sync() {
       let count = 0;
       try {
         const feed = await rss.parseString(await require('./safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 20000 }));
-        for (const item of feed.items.slice(0, 100)) {
-          const title = clean(item.title);
-          if (!require('./relevance.cjs').relevant(title, clean(item.contentSnippet || item.summary))) continue;
-          let link;
-          try {
-            link = new URL(item.link);
-            if (!['https:', 'http:'].includes(link.protocol)) continue;
-            link.hash = '';
-            for (const k of [...link.searchParams.keys()]) if (/^utm_|fbclid|gclid/.test(k)) link.searchParams.delete(k);
-          } catch {
-            continue;
-          }
-          const published = new Date(item.isoDate || item.pubDate);
-          if (isNaN(published) || published > new Date()) continue;
-          const normalized = slug(title),
-            near = await db.query(
+        await require('./database.cjs').transaction(db, async (client) => {
+          for (const item of feed.items.slice(0, 100)) {
+            const title = clean(item.title);
+            if (!title || title.length > 500) continue;
+            if (!require('./relevance.cjs').relevant(title, clean(item.contentSnippet || item.summary))) continue;
+            let link;
+            try {
+              const validated = externalUrl(item.link);
+              if (!validated) continue;
+              link = new URL(validated);
+              link.hash = '';
+              for (const k of [...link.searchParams.keys()]) if (/^utm_|fbclid|gclid/.test(k)) link.searchParams.delete(k);
+            } catch {
+              continue;
+            }
+            const published = new Date(item.isoDate || item.pubDate);
+            if (isNaN(published) || published > new Date()) continue;
+            const normalized = slug(title);
+            if (!normalized) continue;
+            const near = await client.query(
               "SELECT normalized_title FROM articles WHERE published_at BETWEEN $1::timestamptz-interval '72 hours' AND $1::timestamptz+interval '72 hours'",
               [published]
             );
-          const words = new Set(normalized.split('-'));
-          if (
-            near.rows.some((r) => {
-              const w = new Set(r.normalized_title.split('-'));
-              const n = [...words].filter((x) => w.has(x)).length;
-              return n / (words.size + w.size - n) > 0.88;
-            })
-          )
-            continue;
-          const category = /harga|pasar|pasokan|market|price|export|import|supply|production/i.test(title)
-            ? 'pasar'
-            : /penyakit|vaksin|flu burung|disease|vaccine|bird flu|avian|biosecurity/i.test(title)
-              ? 'kesehatan'
-              : /kebijakan|menteri|aturan|pemerintah|policy|regulation|government/i.test(title)
-                ? 'kebijakan'
-                : 'industri';
-          const result = await db.query(
-            'INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category,source_scope,language) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING',
-            [
-              title,
-              normalized,
-              normalized,
-              require('./relevance.cjs').teaser(item.contentSnippet || item.summary),
-              name,
-              link.href,
-              published,
-              category,
-              scope,
-              scope === 'internasional' ? 'en' : 'id'
-            ]
-          );
-          count += result.rowCount;
-        }
-        await db.query('UPDATE sources SET last_success=now() WHERE name=$1', [name]);
-        await db.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [name, 'berhasil', count]);
+            const words = new Set(normalized.split('-'));
+            if (
+              near.rows.some((r) => {
+                const w = new Set(r.normalized_title.split('-'));
+                const n = [...words].filter((x) => w.has(x)).length;
+                return n / (words.size + w.size - n) > 0.88;
+              })
+            )
+              continue;
+            const category = /harga|pasar|pasokan|market|price|export|import|supply|production/i.test(title)
+              ? 'pasar'
+              : /penyakit|vaksin|flu burung|disease|vaccine|bird flu|avian|biosecurity/i.test(title)
+                ? 'kesehatan'
+                : /kebijakan|menteri|aturan|pemerintah|policy|regulation|government/i.test(title)
+                  ? 'kebijakan'
+                  : 'industri';
+            const result = await client.query(
+              'INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category,source_scope,language) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING',
+              [
+                title,
+                normalized,
+                normalized,
+                require('./relevance.cjs').teaser(item.contentSnippet || item.summary),
+                name,
+                link.href,
+                published,
+                category,
+                scope,
+                scope === 'internasional' ? 'en' : 'id'
+              ]
+            );
+            count += result.rowCount;
+          }
+          await client.query('UPDATE sources SET last_success=now() WHERE name=$1', [name]);
+          await client.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [name, 'berhasil', count]);
+        });
       } catch (e) {
         await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,$3,$4)', [
           name,
           'gagal',
-          count,
+          0,
           e.message.slice(0, 250)
         ]);
       }
@@ -468,8 +474,9 @@ async function start() {
       );
       setTimeout(() => process.exit(1), 10000).unref();
     });
-  sync();
-  setInterval(sync, 15 * 60 * 1000).unref();
+  const runSync = () => sync().catch((error) => console.error('RSS sync failed:', error.code || error.name));
+  runSync();
+  setInterval(runSync, 15 * 60 * 1000).unref();
 }
 start()
   .then(() => require('./price-adapter.cjs').start(db))

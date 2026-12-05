@@ -1,4 +1,5 @@
 const cheerio = require('cheerio');
+const { calendarDate, todayWib } = require('./validation.cjs');
 const sourceName = 'SIMBOK Disperindag Kebumen';
 const url = 'https://simbok.kebumenkab.go.id/web_v2/detail/cVNQNU1BYUZuUmFyVFFFbnlkVkpSUT09';
 function extract(html) {
@@ -11,7 +12,8 @@ function extract(html) {
   const dates = [...((script.match(/categories:\s*\[([\s\S]*?)\]/) || [])[1]?.matchAll(/'(\d{2})-(\d{2})-(\d{4})'/g) || [])].map(
     (m) => `${m[3]}-${m[2]}-${m[1]}`
   );
-  if (!dates.length) throw Error('Tanggal histori tidak ditemukan');
+  if (!dates.length || dates.some((d) => !calendarDate(d) || d > todayWib()) || new Set(dates).size !== dates.length)
+    throw Error('Tanggal histori tidak valid');
   const series = [...script.matchAll(/name:\s*'([^']+)'\s*,\s*data:\s*\[([\d\s,.]+)\]/g)];
   const rows = [];
   for (const m of series) {
@@ -46,15 +48,18 @@ module.exports = {
       let count = 0;
       try {
         const rows = extract(await require('./safe-fetch.cjs').fetchText(url));
-        for (const row of rows) {
-          const r = await db.query(
-            `INSERT INTO prices(commodity,price,unit,region,price_type,source_name,source_url,observed_at) VALUES('telur',$1,'kg',$2,'konsumen',$3,$4,$5) ON CONFLICT(commodity,region,price_type,source_name,observed_at) DO UPDATE SET price=excluded.price,collected_at=now() WHERE prices.price<>excluded.price`,
-            [row.price, row.region, sourceName, url, row.observed_at]
-          );
-          count += r.rowCount;
-        }
-        await db.query('UPDATE sources SET last_success=now() WHERE name=$1', [sourceName]);
-        await db.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [sourceName, 'berhasil', count]);
+        count = await require('./price-ingestion.cjs').storePrices(
+          db,
+          rows.map((row) => ({
+            ...row,
+            commodity: 'telur',
+            unit: 'kg',
+            price_type: 'konsumen',
+            source_name: sourceName,
+            source_url: url
+          })),
+          sourceName
+        );
       } catch (e) {
         await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,$3,$4)', [
           sourceName,
@@ -63,11 +68,10 @@ module.exports = {
           e.message.slice(0, 250)
         ]);
       } finally {
-        require('./price-cache.cjs').invalidate();
         running = false;
       }
     }
     await run();
-    setInterval(run, 60 * 60 * 1000).unref();
+    setInterval(() => run().catch((error) => console.error('SIMBOK sync failed:', error.code || error.name)), 60 * 60 * 1000).unref();
   }
 };
