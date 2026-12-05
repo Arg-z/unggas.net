@@ -65,6 +65,7 @@ for (const [from, to] of [
 app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
 const commodities = require('./commodities.cjs');
 const { todayWib, validId, priceInput } = require('./validation.cjs');
+const priceCache = require('./price-cache.cjs');
 const sources = [
   ['The Poultry Site', 'rss internasional', 'https://www.thepoultrysite.com/news.rss', 'internasional'],
   ['Zootecnica International', 'rss internasional', 'https://zootecnicainternational.com/feed/', 'internasional'],
@@ -166,7 +167,7 @@ function heading(k, t, desc = '') {
   return `<div class="intro"><p class="eyebrow">${k}</p><h1>${t}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div>`;
 }
 async function priceCards() {
-  const { rows } = await db.query('SELECT DISTINCT ON (commodity) * FROM prices ORDER BY commodity,observed_at DESC,id DESC');
+  const { rows } = await priceCache.cards(db);
   return `<div class="prices">${[...commodities]
     .sort((a, b) => Number(rows.some((r) => r.commodity === b[0])) - Number(rows.some((r) => r.commodity === a[0])))
     .map(([s, n, u, src]) => {
@@ -196,14 +197,17 @@ function guideLinks() {
   return content.list(content.guides);
 }
 async function homeRegions() {
-  const { rows } = await db.query("SELECT DISTINCT split_part(region, ' · ', 1) AS city FROM prices ORDER BY city");
+  const { rows: areas } = await priceCache.areas(db);
+  const rows = [...new Set(areas.map((r) => r.city))].map((city) => ({ city }));
   if (!rows.length) return '';
   return `<div class="home-regions"><strong>Harga menurut daerah</strong>${rows
     .map(({ city }) => `<a href="/harga?daerah=${encodeURIComponent(city)}">${esc(city)}</a>`)
     .join('')}</div>`;
 }
 app.get('/', async (req, res) => {
-  const { rows } = await db.query('SELECT * FROM articles WHERE visible=true ORDER BY published_at DESC LIMIT 5');
+  const { rows } = await db.query(
+    'SELECT id,title,slug,summary,source_name,published_at,category,source_scope,language,content_kind FROM articles WHERE visible=true ORDER BY published_at DESC,id DESC LIMIT 5'
+  );
   res.send(
     layout(
       'Harga dan kabar perunggasan Indonesia',
@@ -220,13 +224,11 @@ function makeChart(rows) {
 }
 app.get('/berita/artikel/:id/:slug', async (req, res) => {
   if (!validId(req.params.id)) return notFound(req, res);
-  const {
-    rows: [a]
-  } = await db.query('SELECT * FROM articles WHERE id=$1 AND visible=true', [req.params.id]);
+  const a = req.loadedArticle;
   if (!a) return notFound(req, res);
   if (req.params.slug !== a.slug) return res.redirect(301, '/berita/artikel/' + a.id + '/' + a.slug);
   const related = await db.query(
-    'SELECT * FROM articles WHERE id<>$1 AND category=$2 AND visible=true ORDER BY published_at DESC LIMIT 3',
+    'SELECT id,title,slug,summary,source_name,published_at,category,source_scope,language,content_kind FROM articles WHERE id<>$1 AND category=$2 AND visible=true ORDER BY published_at DESC,id DESC LIMIT 3',
     [a.id, a.category]
   );
   res.send(
@@ -329,6 +331,7 @@ app.post('/internal/price', async (req, res) => {
     WHERE (prices.price,prices.unit,prices.source_url) IS DISTINCT FROM (excluded.price,excluded.unit,excluded.source_url)`,
     values
   );
+  priceCache.invalidate();
   res.redirect(303, '/internal');
 });
 app.post('/internal/article', async (req, res) => {

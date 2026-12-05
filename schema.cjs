@@ -8,12 +8,16 @@ async function ensureArticles(db) {
     ALTER TABLE articles ADD COLUMN IF NOT EXISTS content_blocks jsonb;
     ALTER TABLE articles ADD COLUMN IF NOT EXISTS data_snapshot jsonb;
     CREATE INDEX IF NOT EXISTS article_search ON articles USING gin(search);
-    CREATE INDEX IF NOT EXISTS article_date ON articles(published_at DESC);`);
+    CREATE INDEX IF NOT EXISTS article_date ON articles(published_at DESC);
+    CREATE INDEX IF NOT EXISTS article_public_date ON articles(published_at DESC,id DESC) WHERE visible;
+    CREATE INDEX IF NOT EXISTS article_public_category ON articles(category,published_at DESC,id DESC) WHERE visible;
+    CREATE INDEX IF NOT EXISTS article_public_scope ON articles(source_scope,published_at DESC,id DESC) WHERE visible;`);
 }
 
 async function ensurePrices(db) {
   await db.query(`CREATE TABLE IF NOT EXISTS prices(id serial PRIMARY KEY,commodity text NOT NULL,price numeric(14,2) NOT NULL CHECK(price>0),unit text NOT NULL,region text NOT NULL,price_type text NOT NULL,source_name text NOT NULL,source_url text NOT NULL,observed_at date NOT NULL,collected_at timestamptz DEFAULT now());
     CREATE INDEX IF NOT EXISTS price_history ON prices(commodity,observed_at DESC);
+    CREATE INDEX IF NOT EXISTS prices_date_id_idx ON prices(observed_at DESC,id DESC);
     CREATE UNIQUE INDEX IF NOT EXISTS prices_source_observation ON prices(commodity,region,price_type,source_name,observed_at);`);
 }
 

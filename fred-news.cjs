@@ -182,6 +182,7 @@ function register({ app, db, layout, heading, esc, date, articleRows }) {
     const {
       rows: [a]
     } = await db.query('SELECT * FROM articles WHERE id=$1 AND visible=true', [req.params.id]);
+    req.loadedArticle = a || null;
     if (!a || a.content_kind !== 'analisis_data') return next();
     if (req.params.slug !== a.slug) return res.redirect(301, '/berita/artikel/' + a.id + '/' + a.slug);
     const s = a.data_snapshot;
@@ -194,7 +195,7 @@ function register({ app, db, layout, heading, esc, date, articleRows }) {
       })
       .join('');
     const related = await db.query(
-      "SELECT * FROM articles WHERE visible=true AND category='pasar' AND id<>$1 ORDER BY published_at DESC LIMIT 3",
+      "SELECT id,title,slug,summary,source_name,published_at,category,source_scope,language,content_kind FROM articles WHERE visible=true AND category='pasar' AND id<>$1 ORDER BY published_at DESC,id DESC LIMIT 3",
       [a.id]
     );
     res.send(

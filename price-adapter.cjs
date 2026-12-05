@@ -63,6 +63,7 @@ module.exports = {
           e.message.slice(0, 250)
         ]);
       } finally {
+        require('./price-cache.cjs').invalidate();
         running = false;
       }
     }

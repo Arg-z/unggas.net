@@ -11,7 +11,7 @@ module.exports = function ({ app, db, layout, heading, esc, articleRows }) {
       .slice(0, 200);
     const page = Math.max(1, Math.min(1000, parseInt(req.query.halaman) || 1));
     const { rows } = await db.query(
-      `SELECT * FROM articles WHERE visible=true
+      `SELECT id,title,slug,summary,source_name,published_at,category,source_scope,language,content_kind FROM articles WHERE visible=true
        AND ($1='' OR search @@ plainto_tsquery('simple',$1))
        AND ($2::text IS NULL OR category=$2)
        AND ($3='' OR source_scope=$3)

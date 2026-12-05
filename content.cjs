@@ -55,7 +55,7 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
       : [];
     const page = Math.max(1, Math.min(1000, parseInt(req.query.halaman) || 1));
     const { rows } = await db.query(
-      "SELECT * FROM articles WHERE visible=true AND ($1='' OR search @@ plainto_tsquery('simple',$1)) ORDER BY published_at DESC LIMIT 21 OFFSET $2",
+      "SELECT id,title,slug,summary,source_name,published_at,category,source_scope,language,content_kind FROM articles WHERE visible=true AND ($1='' OR search @@ plainto_tsquery('simple',$1)) ORDER BY published_at DESC,id DESC LIMIT 21 OFFSET $2",
       [q, (page - 1) * 20]
     );
     const commodities = require('./commodities.cjs')

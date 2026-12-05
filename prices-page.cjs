@@ -13,9 +13,7 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
     const slug = item?.[0] || '';
     const days = req.query.hari === '7' ? 7 : 30;
     const market = String(req.query.pasar || '');
-    const { rows: areas } = await db.query(`
-      SELECT DISTINCT region, commodity, split_part(region, ' · ', 1) AS city
-      FROM prices ORDER BY city, region, commodity`);
+    const { rows: areas } = await require('./price-cache.cjs').areas(db);
     const city = String(req.query.daerah || areas.find((row) => row.region === market)?.city || '');
     const cities = [...new Set(areas.map((row) => row.city))];
     const matches = areas.filter((row) => (!city || row.city === city) && (!slug || row.commodity === slug));
@@ -35,7 +33,7 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
     const where = `WHERE ($1 = '' OR commodity = $1)
       AND ($2 = '' OR split_part(region, ' · ', 1) = $2) AND ($3 = '' OR region = $3)`;
     const params = [slug, city, market];
-    const [{ rows: latest }, { rows }] = await Promise.all([
+    const [{ rows: latest }, { rows: historyRows }] = await Promise.all([
       db.query(
         `SELECT DISTINCT ON (commodity, split_part(region, ' · ', 1)) * FROM prices ${where}
         ORDER BY commodity, split_part(region, ' · ', 1), observed_at DESC,
@@ -43,11 +41,13 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
         params
       ),
       db.query(
-        `SELECT * FROM prices ${where} AND observed_at > CURRENT_DATE - $4::int
-        ORDER BY observed_at DESC, id DESC LIMIT 500`,
+        `SELECT * FROM prices ${where} AND observed_at > (now() AT TIME ZONE 'Asia/Jakarta')::date - $4::int
+        ORDER BY observed_at DESC, id DESC LIMIT 501`,
         [...params, days]
       )
     ]);
+    const truncated = historyRows.length > 500;
+    const rows = historyRows.slice(0, 500);
     const name = (key) => commodities.find(([k]) => k === key)?.[1] || key;
     const current = (active) => (active ? ' aria-current="true"' : '');
     const link = (url, label, active) => `<a href="${esc(url)}"${current(active)}>${esc(label)}</a>`;

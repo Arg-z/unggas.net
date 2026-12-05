@@ -149,6 +149,7 @@ async function start(db) {
         }
       }
     } finally {
+      require('./price-cache.cjs').invalidate();
       running = false;
     }
   }
