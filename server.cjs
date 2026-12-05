@@ -487,10 +487,14 @@ async function start() {
   setInterval(prune, 24 * 60 * 60 * 1000).unref();
   setInterval(runSync, 15 * 60 * 1000).unref();
 }
-start()
-  .then(() => require('./price-adapter.cjs').start(db))
-  .then(() => require('./regional-adapter.cjs').start(db))
-  .catch((e) => {
-    console.error(e.message);
-    process.exit(1);
-  });
+// Importing the app for integration tests must not start ingestion or bind a fixed port.
+if (typeof module !== 'undefined') module.exports = { app, db };
+if (typeof module === 'undefined' || require.main === module) {
+  start()
+    .then(() => require('./price-adapter.cjs').start(db))
+    .then(() => require('./regional-adapter.cjs').start(db))
+    .catch((e) => {
+      console.error(e.message);
+      process.exit(1);
+    });
+}

@@ -85,6 +85,7 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
         .join('')}</select></div>
       <div class="market-field"><label for="harga-hari">Periode</label><select id="harga-hari" name="hari"><option value="7"${days === 7 ? ' selected' : ''}>7 hari</option>
       <option value="30"${days === 30 ? ' selected' : ''}>30 hari</option></select></div><button>Tampilkan</button></form>
+      ${truncated ? '<p class="note">Ditampilkan maksimal 500 pengamatan terbaru. Pilih pasar atau periode lebih singkat untuk mempersempit histori.</p>' : ''}
       ${slug && chartMarket ? `<h3>Grafik · ${esc(chartMarket)}</h3>${makeChart(rows.filter((r) => r.region === chartMarket))}` : ''}
       ${
         rows.length

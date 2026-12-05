@@ -5,6 +5,10 @@ if [ ! -x "$runtime" ]; then
   echo 'Runtime Node.js aplikasi belum tersedia.' >&2
   exit 1
 fi
+# Test the prepared release with the exact production runtime before touching services.
+# Install locked dependencies in a staging release, never run npm ci over a live node_modules.
+"$runtime" --test tests/*.cjs
+python3 tests/backup-security.py
 if [ ! -f .env ]; then
   umask 077
   "$runtime" -e 'const fs=require("fs"),c=require("crypto"),p=c.randomBytes(32).toString("hex"),a=c.randomBytes(24).toString("hex"); fs.writeFileSync(".env",`DATABASE_URL=postgresql://unggas_portal:${p}@127.0.0.1:5435/unggas_portal\nADMIN_PASSWORD=${a}\n`); fs.writeFileSync("postgres.env",`POSTGRES_USER=unggas_portal\nPOSTGRES_DB=unggas_portal\nPOSTGRES_PASSWORD=${p}\n`);'

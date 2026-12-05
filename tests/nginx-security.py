@@ -10,7 +10,7 @@ class NginxSecurity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         source = Path(__file__).resolve().parents[1] / 'nginx'
-        cls.directory = tempfile.TemporaryDirectory(dir='/scratch')
+        cls.directory = tempfile.TemporaryDirectory()
         root = Path(cls.directory.name)
         (root / 'ok.html').write_text('<!doctype html><title>Fixture</title>')
         site = (source / 'unggas.net.conf').read_text()
