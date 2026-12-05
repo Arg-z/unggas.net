@@ -23,6 +23,8 @@ app.use(
     strictTransportSecurity: false
   })
 );
+const { metrics, pruneSyncLogs } = require('./monitoring.cjs');
+app.use(metrics.middleware);
 app.use('/internal', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -384,6 +386,7 @@ async function sync() {
   try {
     for (const [name, type, url, scope = 'indonesia'] of sources.filter((s) => s[1].startsWith('rss'))) {
       let count = 0;
+      const started = Date.now();
       try {
         const feed = await rss.parseString(await require('./safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 20000 }));
         await require('./database.cjs').transaction(db, async (client) => {
@@ -445,7 +448,9 @@ async function sync() {
           await client.query('UPDATE sources SET last_success=now() WHERE name=$1', [name]);
           await client.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [name, 'berhasil', count]);
         });
+        metrics.ingestion(name, 'berhasil', count, Date.now() - started);
       } catch (e) {
+        metrics.ingestion(name, 'gagal', 0, Date.now() - started);
         await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,$3,$4)', [
           name,
           'gagal',
@@ -476,6 +481,10 @@ async function start() {
     });
   const runSync = () => sync().catch((error) => console.error('RSS sync failed:', error.code || error.name));
   runSync();
+  setInterval(() => metrics.flush(), 60 * 1000).unref();
+  const prune = () => pruneSyncLogs(db).catch((error) => console.error('Sync-log retention failed:', error.code || error.name));
+  prune();
+  setInterval(prune, 24 * 60 * 60 * 1000).unref();
   setInterval(runSync, 15 * 60 * 1000).unref();
 }
 start()

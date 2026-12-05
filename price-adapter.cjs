@@ -46,6 +46,8 @@ module.exports = {
       if (running) return;
       running = true;
       let count = 0;
+      const started = Date.now();
+      const { metrics } = require('./monitoring.cjs');
       try {
         const rows = extract(await require('./safe-fetch.cjs').fetchText(url));
         count = await require('./price-ingestion.cjs').storePrices(
@@ -60,7 +62,9 @@ module.exports = {
           })),
           sourceName
         );
+        metrics.ingestion(sourceName, 'berhasil', count, Date.now() - started);
       } catch (e) {
+        metrics.ingestion(sourceName, 'gagal', 0, Date.now() - started);
         await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,$3,$4)', [
           sourceName,
           'gagal',

@@ -119,10 +119,14 @@ async function start(db) {
     running = true;
     try {
       for (const c of configs) {
+        const started = Date.now();
+        const { metrics } = require('./monitoring.cjs');
         try {
           const { rows } = extract(await require('./safe-fetch.cjs').fetchText(c.url), c);
-          await require('./price-ingestion.cjs').storePrices(db, rows, c.name);
+          const count = await require('./price-ingestion.cjs').storePrices(db, rows, c.name);
+          metrics.ingestion(c.name, 'berhasil', count, Date.now() - started);
         } catch (e) {
+          metrics.ingestion(c.name, 'gagal', 0, Date.now() - started);
           await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,0,$3)', [
             c.name,
             'gagal',

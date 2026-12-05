@@ -27,7 +27,7 @@ async function ensureSources(db) {
 
 async function ensureSyncLogs(db) {
   await db.query(
-    'CREATE TABLE IF NOT EXISTS sync_logs(id serial PRIMARY KEY,source_name text,status text,count int,error text,created_at timestamptz DEFAULT now())'
+    'CREATE TABLE IF NOT EXISTS sync_logs(id serial PRIMARY KEY,source_name text,status text,count int,error text,created_at timestamptz DEFAULT now()); CREATE INDEX IF NOT EXISTS sync_logs_created_at ON sync_logs(created_at)'
   );
 }
 
