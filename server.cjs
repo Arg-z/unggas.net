@@ -34,6 +34,7 @@ app.use('/assets', express.static(__dirname + '/public', { maxAge: '1d' }));
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const raw = req.path;
+  if (raw.startsWith('//') || raw.includes('\\\\')) return res.sendStatus(400);
   if (raw.startsWith('/assets/') || raw.startsWith('/internal')) return next();
   // /harga/internasional/<ID>: ID seri dari sumber (FRED) peka huruf besar, jadi hanya
   // prefix yang dinormalkan; ID dibiarkan apa adanya.
@@ -63,6 +64,7 @@ for (const [from, to] of [
 // Jalur bawaan /favicon.ico untuk pembaca yang tidak membaca link ikon; berisi ikon ayam yang sama.
 app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
 const commodities = require('./commodities.cjs');
+const { todayWib, validId, priceInput } = require('./validation.cjs');
 const sources = [
   ['The Poultry Site', 'rss internasional', 'https://www.thepoultrysite.com/news.rss', 'internasional'],
   ['Zootecnica International', 'rss internasional', 'https://zootecnicainternational.com/feed/', 'internasional'],
@@ -157,7 +159,7 @@ function layout(title, body, path = '/', opts = {}) {
   const desc = opts.desc || describe(body);
   const image = opts.image || OG_IMAGE;
   const type = opts.type || pageType(path);
-  const canonical = SITE + path;
+  const canonical = esc(SITE + path);
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="${esc(desc)}"><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${type}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${image}">${opts.noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="${canonical}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="preload" href="/assets/font-0.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-4.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/style.css?v=20261204-1"><link rel="stylesheet" href="/assets/content-v10.css?v=20261204-3"><link rel="stylesheet" href="/assets/navigation-v1.css?v=20261204-1">${jsonLd(title, path, body, desc, image)}${opts.extraLd || ''}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/apa-itu-unggas">Apa itu unggas</a><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
 }
 function heading(k, t, desc = '') {
@@ -217,7 +219,7 @@ function makeChart(rows) {
   return require('./price-chart.cjs')(rows, esc, date, money);
 }
 app.get('/berita/artikel/:id/:slug', async (req, res) => {
-  if (!/^\d+$/.test(req.params.id)) return notFound(req, res);
+  if (!validId(req.params.id)) return notFound(req, res);
   const {
     rows: [a]
   } = await db.query('SELECT * FROM articles WHERE id=$1 AND visible=true', [req.params.id]);
@@ -311,45 +313,26 @@ app.get('/internal', async (req, res) => {
     layout(
       'Panel internal',
       heading('Internal', 'Observasi & koreksi') +
-        `<p>Pengguna: admin · <a href="/tentang-data">Status sumber</a></p><h2>Input harga bersumber</h2><form method="post" action="/internal/price" class="admin-form"><input type="hidden" name="csrf" value="${csrf()}"><label>Komoditas<select name="commodity">${commodities.map((c) => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select></label><label>Harga rupiah<input name="price" type="number" step="0.01" min="1" required></label><label>Satuan<select name="unit"><option>kg</option><option>ekor</option></select></label><label>Wilayah<input name="region" required maxlength="100"></label><label>Tipe harga<select name="price_type"><option>produsen</option><option>konsumen</option><option>acuan</option></select></label><label>Nama sumber<input name="source_name" required maxlength="120"></label><label>URL bukti sumber<input name="source_url" type="url" required></label><label>Tanggal data<input name="observed_at" type="date" max="${new Date().toISOString().slice(0, 10)}" required></label><button>Simpan pengamatan</button></form><h2>Pengamatan terbaru</h2>${p.rows.map((r) => `<p>${esc(r.commodity)} · Rp ${money(r.price)} · ${esc(r.region)} · ${date(r.observed_at)}</p>`).join('') || '<p>Belum ada pengamatan.</p>'}<h2>Artikel</h2>${a.rows.map((r) => `<form class="admin-row" method="post" action="/internal/article"><input type="hidden" name="csrf" value="${csrf()}"><input type="hidden" name="id" value="${r.id}"><span>${esc(r.title)} · ${r.visible ? 'Publik' : 'Tersembunyi'}</span><button name="visible" value="${!r.visible}">${r.visible ? 'Sembunyikan' : 'Tampilkan'}</button></form>`).join('')}<h2>Sinkronisasi</h2>${l.rows.map((r) => `<p>${date(r.created_at)} · ${esc(r.source_name)} · ${esc(r.status)} · ${r.count} data · ${esc(r.error || '')}</p>`).join('')}`,
+        `<p>Pengguna: admin · <a href="/tentang-data">Status sumber</a></p><h2>Input harga bersumber</h2><form method="post" action="/internal/price" class="admin-form"><input type="hidden" name="csrf" value="${csrf()}"><label>Komoditas<select name="commodity">${commodities.map((c) => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select></label><label>Harga rupiah<input name="price" type="number" step="0.01" min="0.01" max="1000000000" required></label><label>Satuan<select name="unit"><option>kg</option><option>ekor</option></select></label><label>Wilayah<input name="region" required maxlength="100"></label><label>Tipe harga<select name="price_type"><option>produsen</option><option>konsumen</option><option>acuan</option></select></label><label>Nama sumber<input name="source_name" required maxlength="120"></label><label>URL bukti sumber<input name="source_url" type="url" required></label><label>Tanggal data<input name="observed_at" type="date" max="${todayWib()}" required></label><button>Simpan pengamatan</button></form><h2>Pengamatan terbaru</h2>${p.rows.map((r) => `<p>${esc(r.commodity)} · Rp ${money(r.price)} · ${esc(r.region)} · ${date(r.observed_at)}</p>`).join('') || '<p>Belum ada pengamatan.</p>'}<h2>Artikel</h2>${a.rows.map((r) => `<form class="admin-row" method="post" action="/internal/article"><input type="hidden" name="csrf" value="${csrf()}"><input type="hidden" name="id" value="${r.id}"><span>${esc(r.title)} · ${r.visible ? 'Publik' : 'Tersembunyi'}</span><button name="visible" value="${!r.visible}">${r.visible ? 'Sembunyikan' : 'Tampilkan'}</button></form>`).join('')}<h2>Sinkronisasi</h2>${l.rows.map((r) => `<p>${date(r.created_at)} · ${esc(r.source_name)} · ${esc(r.status)} · ${r.count} data · ${esc(r.error || '')}</p>`).join('')}`,
       req.path
     )
   );
 });
 app.post('/internal/price', async (req, res) => {
-  const b = req.body;
-  if (
-    !commodities.some((c) => c[0] === b.commodity) ||
-    !['kg', 'ekor'].includes(b.unit) ||
-    !['produsen', 'konsumen', 'acuan'].includes(b.price_type) ||
-    !Number.isFinite(+b.price) ||
-    +b.price <= 0 ||
-    +b.price > 1e9 ||
-    !/^https?:\/\//.test(b.source_url || '') ||
-    !b.region?.trim() ||
-    !b.source_name?.trim() ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(b.observed_at || '') ||
-    isNaN(Date.parse(b.observed_at)) ||
-    new Date(b.observed_at) > new Date()
-  )
-    return res.status(400).send('Periksa semua field harga dan tanggal sumber.');
+  const values = priceInput(req.body);
+  if (!values) return res.status(400).send('Periksa semua field harga dan tanggal sumber.');
   await db.query(
-    'INSERT INTO prices(commodity,price,unit,region,price_type,source_name,source_url,observed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
-    [
-      b.commodity,
-      b.price,
-      b.unit,
-      b.region.trim().slice(0, 100),
-      b.price_type,
-      b.source_name.trim().slice(0, 120),
-      b.source_url.slice(0, 2000),
-      b.observed_at
-    ]
+    `INSERT INTO prices(commodity,price,unit,region,price_type,source_name,source_url,observed_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+    ON CONFLICT(commodity,region,price_type,source_name,observed_at)
+    DO UPDATE SET price=excluded.price,unit=excluded.unit,source_url=excluded.source_url,collected_at=now()
+    WHERE (prices.price,prices.unit,prices.source_url) IS DISTINCT FROM (excluded.price,excluded.unit,excluded.source_url)`,
+    values
   );
   res.redirect(303, '/internal');
 });
 app.post('/internal/article', async (req, res) => {
-  if (!/^\d+$/.test(req.body.id)) return res.sendStatus(400);
+  if (!validId(req.body?.id) || !['true', 'false'].includes(req.body.visible)) return res.sendStatus(400);
   await db.query('UPDATE articles SET visible=$1 WHERE id=$2', [req.body.visible === 'true', req.body.id]);
   res.redirect(303, '/internal');
 });

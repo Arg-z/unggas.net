@@ -142,3 +142,21 @@ test('repository secrets and backups are not static files', async () => {
     assert.equal((await fetch(origin + route)).status, 404);
   }
 });
+
+test('malformed article IDs return 404 without integer overflow', async () => {
+  assert.equal((await fetch(origin + '/berita/artikel/99999999999999/x')).status, 404);
+});
+test('admin price validates evidence, unit, date, and uses idempotent upsert', async () => {
+  const panel = await fetch(origin + '/internal', { headers: { authorization } });
+  const csrf = (await panel.text()).match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+  const body = { csrf, commodity:'telur', price:'25000', unit:'kg', region:'Fixture', price_type:'konsumen', source_name:'Fixture', source_url:'https://example.com/price', observed_at:'2020-01-01' };
+  const before = mutations.length;
+  for (const patch of [{ unit:'ekor' }, { source_url:'https://' }, { observed_at:'2020-02-31' }, { price:'0.001' }]) {
+    const response = await fetch(origin+'/internal/price', {method:'POST',headers:{authorization},body:new URLSearchParams({...body,...patch}),redirect:'manual'});
+    assert.equal(response.status,400);
+  }
+  assert.equal(mutations.length,before);
+  const response = await fetch(origin+'/internal/price', {method:'POST',headers:{authorization},body:new URLSearchParams(body),redirect:'manual'});
+  assert.equal(response.status,303);
+  assert.match(mutations.at(-1).sql,/ON CONFLICT.*observed_at/);
+});

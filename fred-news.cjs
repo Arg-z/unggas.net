@@ -178,7 +178,7 @@ async function publish(db, reports) {
 
 function register({ app, db, layout, heading, esc, date, articleRows }) {
   app.get('/berita/artikel/:id/:slug', async (req, res, next) => {
-    if (!/^\d+$/.test(req.params.id)) return next();
+    if (!require('./validation.cjs').validId(req.params.id)) return next();
     const {
       rows: [a]
     } = await db.query('SELECT * FROM articles WHERE id=$1 AND visible=true', [req.params.id]);
