@@ -98,10 +98,12 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
     ];
     const entries = urls
       .map((u) => ({ u, lm: null }))
-      .concat(rows.map((a) => ({
-        u: '/berita/artikel/' + a.id + '/' + a.slug,
-        lm: new Date(a.published_at).toISOString().slice(0, 10)
-      })));
+      .concat(
+        rows.map((a) => ({
+          u: '/berita/artikel/' + a.id + '/' + a.slug,
+          lm: new Date(a.published_at).toISOString().slice(0, 10)
+        }))
+      );
     const body =
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       entries

@@ -17,11 +17,26 @@ module.exports = function ({ app, db, layout, heading, esc, date, commodities })
         'Paling tidak ada lima kelompok yang umum ditemui di kandang peternak Indonesia, dan masing-masing punya arah usaha yang berbeda.'
       ],
       list: [
-        ['Ayam broiler', 'Ayam pedaging yang dipanen pada umur sekitar lima sampai enam minggu. Siklus pendek, modal kerja berputar cepat, dan harga jualnya mengikuti pasokan harian.'],
-        ['Ayam layer (petelur)', 'Ayam yang dipelihara untuk telurnya. Masa produksi berlangsung lebih dari satu tahun, sehingga keputusan pakan dan kesehatan berpengaruh panjang terhadap hasil.'],
-        ['Ayam kampung dan ayam lokal', 'Pemeliharaan lebih lambat tumbuh, sering dijual sebagai ayam hidup dengan harga per ekor. Banyak dijadikan usaha sampingan karena pakan dapat memanfaatkan sumber lokal.'],
-        ['Itik dan bebek', 'Termasuk unggas air. Dipelihara untuk telur maupun daging, dengan kebutuhan kolam dan kualitas air yang menjadi faktor utama.'],
-        ['Puyuh', 'Unggas kecil dengan siklus produksi telur yang cepat. Populer sebagai usaha skala rumah karena kebutuhan ruang dan modal awal lebih kecil.']
+        [
+          'Ayam broiler',
+          'Ayam pedaging yang dipanen pada umur sekitar lima sampai enam minggu. Siklus pendek, modal kerja berputar cepat, dan harga jualnya mengikuti pasokan harian.'
+        ],
+        [
+          'Ayam layer (petelur)',
+          'Ayam yang dipelihara untuk telurnya. Masa produksi berlangsung lebih dari satu tahun, sehingga keputusan pakan dan kesehatan berpengaruh panjang terhadap hasil.'
+        ],
+        [
+          'Ayam kampung dan ayam lokal',
+          'Pemeliharaan lebih lambat tumbuh, sering dijual sebagai ayam hidup dengan harga per ekor. Banyak dijadikan usaha sampingan karena pakan dapat memanfaatkan sumber lokal.'
+        ],
+        [
+          'Itik dan bebek',
+          'Termasuk unggas air. Dipelihara untuk telur maupun daging, dengan kebutuhan kolam dan kualitas air yang menjadi faktor utama.'
+        ],
+        [
+          'Puyuh',
+          'Unggas kecil dengan siklus produksi telur yang cepat. Populer sebagai usaha skala rumah karena kebutuhan ruang dan modal awal lebih kecil.'
+        ]
       ]
     },
     {
@@ -53,10 +68,22 @@ module.exports = function ({ app, db, layout, heading, esc, date, commodities })
   ];
 
   const FAQ = [
-    ['Apa perbedaan unggas dan ternak?', 'Ternak mencakup semua hewan yang dipelihara untuk diambil hasilnya, termasuk sapi, kambing, dan babi. Unggas hanya mencakup kelompok burung, misalnya ayam, itik, dan puyuh.'],
-    ['Apakah unggas air butuh kolam?', 'Tidak selalu. Itik dan bebek dapat dipelihara tanpa kolam, tetapi kualitas air minum dan kebersihan litter menjadi lebih penting karena unggas air lebih mudah kotor.'],
-    ['Kenapa harga telur lebih sering berubah daripada harga daging?', 'Telur tidak dapat disimpan lama, sehingga penjual harus melepas stok cepat. Pasokan yang datang bersamaan langsung menekan harga di pasar setempat.'],
-    ['Apakah data harga di unggas.net bisa dipakai sebagai acuan resmi?', 'Tidak. Data kami adalah rangkuman dari sumber resmi yang ditautkan pada tiap angka. Untuk keperluan kontrak atau laporan, rujuk langsung penerbit aslinya.']
+    [
+      'Apa perbedaan unggas dan ternak?',
+      'Ternak mencakup semua hewan yang dipelihara untuk diambil hasilnya, termasuk sapi, kambing, dan babi. Unggas hanya mencakup kelompok burung, misalnya ayam, itik, dan puyuh.'
+    ],
+    [
+      'Apakah unggas air butuh kolam?',
+      'Tidak selalu. Itik dan bebek dapat dipelihara tanpa kolam, tetapi kualitas air minum dan kebersihan litter menjadi lebih penting karena unggas air lebih mudah kotor.'
+    ],
+    [
+      'Kenapa harga telur lebih sering berubah daripada harga daging?',
+      'Telur tidak dapat disimpan lama, sehingga penjual harus melepas stok cepat. Pasokan yang datang bersamaan langsung menekan harga di pasar setempat.'
+    ],
+    [
+      'Apakah data harga di unggas.net bisa dipakai sebagai acuan resmi?',
+      'Tidak. Data kami adalah rangkuman dari sumber resmi yang ditautkan pada tiap angka. Untuk keperluan kontrak atau laporan, rujuk langsung penerbit aslinya.'
+    ]
   ];
 
   const faqLd = `<script type="application/ld+json">${JSON.stringify({
@@ -89,9 +116,7 @@ module.exports = function ({ app, db, layout, heading, esc, date, commodities })
     `<nav class="guide-toc" aria-label="Isi halaman"><strong>Isi halaman</strong>${toc}</nav>` +
     SECTIONS.map((s) => {
       const paras = s.p.map((t) => `<p>${esc(t)}</p>`).join('');
-      const list = s.list
-        ? `<dl class="def-list">${s.list.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`
-        : '';
+      const list = s.list ? `<dl class="def-list">${s.list.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>` : '';
       const link = s.link ? `<p><a class="button" href="${s.link[0]}">${esc(s.link[1])} ↗</a></p>` : '';
       return `<section class="section" id="${s.id}"><h2>${esc(s.h)}</h2>${paras}${list}${link}</section>`;
     }).join('') +
@@ -102,15 +127,10 @@ module.exports = function ({ app, db, layout, heading, esc, date, commodities })
 
   app.get('/apa-itu-unggas', (req, res) => {
     res.send(
-      layout(
-        'Apa itu unggas: pengertian, jenis, dan cara memulai beternak',
-        body,
-        '/apa-itu-unggas',
-        {
-          desc: 'Unggas adalah burung yang diternakkan untuk daging dan telur. Kenali jenisnya di Indonesia (broiler, layer, kampung, itik, puyuh) dan langkah awal memulai usaha.',
-          extraLd: faqLd + breadcrumbLd
-        }
-      )
+      layout('Apa itu unggas: pengertian, jenis, dan cara memulai beternak', body, '/apa-itu-unggas', {
+        desc: 'Unggas adalah burung yang diternakkan untuk daging dan telur. Kenali jenisnya di Indonesia (broiler, layer, kampung, itik, puyuh) dan langkah awal memulai usaha.',
+        extraLd: faqLd + breadcrumbLd
+      })
     );
   });
 };

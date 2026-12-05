@@ -58,7 +58,8 @@ for (const [from, to] of [
   ['/ketentuan', '/kebijakan'],
   ['/diskusi', '/'],
   ['/masuk', '/']
-]) app.get(from, (req, res) => res.redirect(301, to));
+])
+  app.get(from, (req, res) => res.redirect(301, to));
 // Jalur bawaan /favicon.ico untuk pembaca yang tidak membaca link ikon; berisi ikon ayam yang sama.
 app.get('/favicon.ico', (req, res) => res.sendFile(__dirname + '/public/favicon-v8.ico', { maxAge: '1d' }));
 const commodities = require('./commodities.cjs');
@@ -120,7 +121,12 @@ function pageType(path) {
 }
 function jsonLd(title, path, body, desc, image) {
   const type = pageType(path) === 'article' ? (/^\/berita\/artikel\//.test(path) ? 'NewsArticle' : 'Article') : 'WebPage';
-  const org = { '@type': 'Organization', name: 'unggas.net', url: SITE, logo: { '@type': 'ImageObject', url: SITE + '/assets/favicon-v8-512.png' } };
+  const org = {
+    '@type': 'Organization',
+    name: 'unggas.net',
+    url: SITE,
+    logo: { '@type': 'ImageObject', url: SITE + '/assets/favicon-v8-512.png' }
+  };
   const isArticle = pageType(path) === 'article';
   const data = isArticle
     ? {
@@ -201,7 +207,9 @@ app.get('/', async (req, res) => {
       'Harga dan kabar perunggasan Indonesia',
       `${heading('Harga · Berita · Panduan', 'Harga unggas dari pasar.<br>Untuk peternak.', 'Pantau harga ayam, telur, DOC, dan pakan. Ikuti kabar yang memengaruhi usaha ternak Anda.')}<section class="section"><div class="section-head"><h2>Harga unggas</h2><a href="/harga">Lihat semua harga →</a></div>${await homeRegions()}${await priceCards()}<p class="note">Saat ini harga terverifikasi berasal dari pasar Pekanbaru dan Kebumen; wilayah lain menyusul begitu sumber resminya tersedia. Harga mengikuti tanggal, wilayah, dan tipe harga dari sumber. <a href="/tentang-data">Baca metode data</a>.</p></section><div class="editorial-grid"><section class="section"><div class="section-head"><h2>Kabar perunggasan</h2><a href="/berita">Semua berita ↗</a></div>${articleRows(rows)}</section><aside><p class="eyebrow">Catatan data</p><h2>Harga yang jelas asalnya.</h2><p>Setiap angka disertai sumber, wilayah, satuan, dan tanggal pencatatan.</p><p>Saat sumber belum tersedia, harga ditampilkan sebagai tidak tersedia.</p><a href="/tentang-data">Kenali sumber data ↗</a><div class="aside-rule"></div><p class="eyebrow">Panduan praktis</p><h3>Mulai dari kandang.</h3><p>Temukan topik broiler, layer, pakan, kesehatan, dan manajemen.</p><a href="/panduan">Buka pusat panduan ↗</a><div class="aside-rule"></div><p class="eyebrow">Dasar</p><h3>Baru mulai beternak?</h3><p>Kenali dulu apa itu unggas, jenis yang umum diternakkan, dan urutan langkah memulainya.</p><a href="/apa-itu-unggas">Apa itu unggas ↗</a></aside></div><section class="section"><div class="section-head"><h2>Pengetahuan di kandang</h2><a href="/panduan">Semua panduan ↗</a></div>${guideLinks()}</section>`,
       '/',
-      { desc: 'Harga unggas hari ini: telur ayam ras, daging ayam, DOC, dan pakan dari sumber resmi, lengkap dengan wilayah, satuan, dan tanggal. Plus berita dan panduan beternak.' }
+      {
+        desc: 'Harga unggas hari ini: telur ayam ras, daging ayam, DOC, dan pakan dari sumber resmi, lengkap dengan wilayah, satuan, dan tanggal. Plus berita dan panduan beternak.'
+      }
     )
   );
 });
@@ -386,74 +394,77 @@ let syncing = false;
 async function sync() {
   if (syncing) return;
   syncing = true;
-  for (const [name, type, url, scope = 'indonesia'] of sources.filter((s) => s[1].startsWith('rss'))) {
-    let count = 0;
-    try {
-      const feed = await rss.parseString(await require('./safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 20000 }));
-      for (const item of feed.items.slice(0, 100)) {
-        const title = clean(item.title);
-        if (!require('./relevance.cjs').relevant(title, clean(item.contentSnippet || item.summary))) continue;
-        let link;
-        try {
-          link = new URL(item.link);
-          if (!['https:', 'http:'].includes(link.protocol)) continue;
-          link.hash = '';
-          for (const k of [...link.searchParams.keys()]) if (/^utm_|fbclid|gclid/.test(k)) link.searchParams.delete(k);
-        } catch {
-          continue;
-        }
-        const published = new Date(item.isoDate || item.pubDate);
-        if (isNaN(published) || published > new Date()) continue;
-        const normalized = slug(title),
-          near = await db.query(
-            "SELECT normalized_title FROM articles WHERE published_at BETWEEN $1::timestamptz-interval '72 hours' AND $1::timestamptz+interval '72 hours'",
-            [published]
+  try {
+    for (const [name, type, url, scope = 'indonesia'] of sources.filter((s) => s[1].startsWith('rss'))) {
+      let count = 0;
+      try {
+        const feed = await rss.parseString(await require('./safe-fetch.cjs').fetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 20000 }));
+        for (const item of feed.items.slice(0, 100)) {
+          const title = clean(item.title);
+          if (!require('./relevance.cjs').relevant(title, clean(item.contentSnippet || item.summary))) continue;
+          let link;
+          try {
+            link = new URL(item.link);
+            if (!['https:', 'http:'].includes(link.protocol)) continue;
+            link.hash = '';
+            for (const k of [...link.searchParams.keys()]) if (/^utm_|fbclid|gclid/.test(k)) link.searchParams.delete(k);
+          } catch {
+            continue;
+          }
+          const published = new Date(item.isoDate || item.pubDate);
+          if (isNaN(published) || published > new Date()) continue;
+          const normalized = slug(title),
+            near = await db.query(
+              "SELECT normalized_title FROM articles WHERE published_at BETWEEN $1::timestamptz-interval '72 hours' AND $1::timestamptz+interval '72 hours'",
+              [published]
+            );
+          const words = new Set(normalized.split('-'));
+          if (
+            near.rows.some((r) => {
+              const w = new Set(r.normalized_title.split('-'));
+              const n = [...words].filter((x) => w.has(x)).length;
+              return n / (words.size + w.size - n) > 0.88;
+            })
+          )
+            continue;
+          const category = /harga|pasar|pasokan|market|price|export|import|supply|production/i.test(title)
+            ? 'pasar'
+            : /penyakit|vaksin|flu burung|disease|vaccine|bird flu|avian|biosecurity/i.test(title)
+              ? 'kesehatan'
+              : /kebijakan|menteri|aturan|pemerintah|policy|regulation|government/i.test(title)
+                ? 'kebijakan'
+                : 'industri';
+          const result = await db.query(
+            'INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category,source_scope,language) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING',
+            [
+              title,
+              normalized,
+              normalized,
+              require('./relevance.cjs').teaser(item.contentSnippet || item.summary),
+              name,
+              link.href,
+              published,
+              category,
+              scope,
+              scope === 'internasional' ? 'en' : 'id'
+            ]
           );
-        const words = new Set(normalized.split('-'));
-        if (
-          near.rows.some((r) => {
-            const w = new Set(r.normalized_title.split('-'));
-            const n = [...words].filter((x) => w.has(x)).length;
-            return n / (words.size + w.size - n) > 0.88;
-          })
-        )
-          continue;
-        const category = /harga|pasar|pasokan|market|price|export|import|supply|production/i.test(title)
-          ? 'pasar'
-          : /penyakit|vaksin|flu burung|disease|vaccine|bird flu|avian|biosecurity/i.test(title)
-            ? 'kesehatan'
-            : /kebijakan|menteri|aturan|pemerintah|policy|regulation|government/i.test(title)
-              ? 'kebijakan'
-              : 'industri';
-        const result = await db.query(
-          'INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category,source_scope,language) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING',
-          [
-            title,
-            normalized,
-            normalized,
-            require('./relevance.cjs').teaser(item.contentSnippet || item.summary),
-            name,
-            link.href,
-            published,
-            category,
-            scope,
-            scope === 'internasional' ? 'en' : 'id'
-          ]
-        );
-        count += result.rowCount;
+          count += result.rowCount;
+        }
+        await db.query('UPDATE sources SET last_success=now() WHERE name=$1', [name]);
+        await db.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [name, 'berhasil', count]);
+      } catch (e) {
+        await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,$3,$4)', [
+          name,
+          'gagal',
+          count,
+          e.message.slice(0, 250)
+        ]);
       }
-      await db.query('UPDATE sources SET last_success=now() WHERE name=$1', [name]);
-      await db.query('INSERT INTO sync_logs(source_name,status,count) VALUES($1,$2,$3)', [name, 'berhasil', count]);
-    } catch (e) {
-      await db.query('INSERT INTO sync_logs(source_name,status,count,error) VALUES($1,$2,$3,$4)', [
-        name,
-        'gagal',
-        count,
-        e.message.slice(0, 250)
-      ]);
     }
+  } finally {
+    syncing = false;
   }
-  syncing = false;
 }
 async function start() {
   await require('./schema.cjs').ensureAll(db);
