@@ -1,6 +1,5 @@
 /* Editorial hierarchy, progressive enhancement, and motion preferences. */
 :root { --editorial-accent: #265e48; }
-.edition { display:flex; justify-content:space-between; gap:1rem; padding:1rem 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:.75rem; }
 .frontpage { display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(0, 1fr); gap:clamp(1.5rem,4vw,3.5rem); padding:2rem 0; border-bottom:2px solid var(--ink); }
 .lead-story { min-width:0; padding:1rem 0 2rem; align-self:start; }
 .lead-story .eyebrow { color:var(--editorial-accent); }
@@ -30,5 +29,4 @@
   .frontpage { grid-template-columns:1fr; gap:1rem; padding:1rem 0; }
   .lead-story { padding:1rem 0; }
   .frontpage-latest { border-left:0; border-top:1px solid var(--line); padding:1rem 0 0; }
-  .edition { font-size:.7rem; }
 }
