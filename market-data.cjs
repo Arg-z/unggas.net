@@ -74,7 +74,19 @@ function register({ app, db, layout, heading, esc, date }) {
     const { rows: series } = await db.query('SELECT * FROM market_series ORDER BY id');
     const id = String(req.params.id || req.query.seri || 'PPOULTUSDM');
     const selected = series.find((s) => s.id === id);
-    if (!selected) return res.status(404).send(layout('Seri tidak ditemukan', heading('404', 'Seri data tidak ditemukan')));
+    if (!selected) {
+      if (req.params.id || req.query.seri)
+        return res
+          .status(404)
+          .send(layout('Seri tidak ditemukan', heading('404', 'Seri data tidak ditemukan'), req.path, { noindex: true, type: 'website' }));
+      return res.send(
+        layout(
+          'Data pasar internasional',
+          `${heading('Data bulanan · FRED', 'Pasar unggas dan bahan baku internasional', 'Telusuri patokan unggas, jagung, kedelai, serta harga eceran ayam dan telur AS.')}<p class="note">Data pasar internasional belum tersedia. Seri akan muncul setelah pengumpulan FRED dijalankan.</p><p><a class="button" href="/harga">← Harga pasar Indonesia</a></p>`,
+          req.path
+        )
+      );
+    }
     const limit = req.query.bulan === '36' ? 36 : 12;
     const { rows } = await db.query(
       "SELECT series_id,to_char(period,'YYYY-MM-DD') AS period,value,original_value,collected_at FROM market_observations WHERE series_id=$1 ORDER BY period DESC LIMIT $2",

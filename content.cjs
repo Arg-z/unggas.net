@@ -5,7 +5,10 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
     `<div class="guide-articles">${items.map((g) => `<article class="news-row"><div><p class="eyebrow">Panduan ${esc(g.category)}</p><h3><a href="${url(g)}">${esc(g.title)}</a></h3><p>${esc(g.summary)}</p><small>unggas.net · Rujukan di dalam artikel</small></div><a class="open" href="${url(g)}" aria-label="Baca ${esc(g.title)}">↗</a></article>`).join('')}</div>`;
   app.get('/panduan/:cat/:slug', (req, res) => {
     const g = guides.find((x) => x.category === req.params.cat && x.slug === req.params.slug);
-    if (!g) return res.status(404).send(layout('Panduan tidak ditemukan', heading('404', 'Panduan tidak ditemukan')));
+    if (!g)
+      return res
+        .status(404)
+        .send(layout('Panduan tidak ditemukan', heading('404', 'Panduan tidak ditemukan'), req.path, { noindex: true, type: 'website' }));
     const related = guides.filter((x) => x !== g).slice(0, 3);
     res.send(
       layout(
@@ -26,7 +29,9 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
   app.get(['/panduan', '/panduan/:cat'], (req, res) => {
     const cat = req.params.cat;
     if (cat && !guideCats.includes(cat))
-      return res.status(404).send(layout('Kategori tidak ditemukan', heading('404', 'Kategori tidak ditemukan')));
+      return res
+        .status(404)
+        .send(layout('Kategori tidak ditemukan', heading('404', 'Kategori tidak ditemukan'), req.path, { noindex: true, type: 'website' }));
     const selected = guides.filter((g) => !cat || g.category === cat);
     res.send(
       layout(
@@ -71,7 +76,6 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
     );
   });
   app.get('/sitemap.xml', async (req, res) => {
-    const today = new Date().toISOString().slice(0, 10);
     const { rows } = await db.query(
       "SELECT id,slug,published_at FROM articles WHERE visible=true AND language='id' ORDER BY id DESC LIMIT 5000"
     );

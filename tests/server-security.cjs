@@ -161,3 +161,28 @@ test('admin price validates evidence, unit, date, and uses idempotent upsert', a
   assert.equal(response.status,303);
   assert.match(mutations.at(-1).sql,/ON CONFLICT.*observed_at/);
 });
+test('error pages are noindex and keep their own canonical URL', async () => {
+  for (const route of ['/halaman-tidak-ada', '/panduan/broiler/tidak-ada', '/panduan/kategori-salah']) {
+    const response = await fetch(origin + route);
+    const html = await response.text();
+    assert.equal(response.status, 404);
+    assert.match(html, /<meta name="robots" content="noindex,follow">/);
+    assert.ok(html.includes('<link rel="canonical" href="https://unggas.net' + route + '">'), route);
+  }
+});
+test('legacy /harga/riwayat canonicalizes to /harga and is noindex', async () => {
+  const response = await fetch(origin + '/harga/riwayat');
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.ok(html.includes('<link rel="canonical" href="https://unggas.net/harga">'));
+  assert.match(html, /<meta name="robots" content="noindex,follow">/);
+});
+test('international price index degrades gracefully without stored series', async () => {
+  assert.equal((await fetch(origin + '/harga/internasional')).status, 200);
+});
+test('RSS declares language and a public cache policy', async () => {
+  const response = await fetch(origin + '/rss.xml');
+  const body = await response.text();
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=600, must-revalidate');
+  assert.match(body, /<language>id<\/language>/);
+});

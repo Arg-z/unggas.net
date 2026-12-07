@@ -86,10 +86,12 @@ const clean = (x) =>
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-const date = (x) =>
-  x
-    ? new Date(x).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })
+const date = (x) => {
+  const value = x ? new Date(x) : null;
+  return value && !Number.isNaN(value.getTime())
+    ? value.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })
     : 'Belum tersedia';
+};
 const money = (x) => new Intl.NumberFormat('id-ID').format(Number(x));
 const slug = (x) =>
   clean(x)
@@ -348,10 +350,12 @@ app.get('/robots.txt', (req, res) => {
 });
 app.get('/rss.xml', async (req, res) => {
   const { rows } = await db.query('SELECT * FROM articles WHERE visible=true ORDER BY published_at DESC LIMIT 30');
+  res.set('Cache-Control', 'public, max-age=600, must-revalidate');
+  res.set('CDN-Cache-Control', 'max-age=600');
   res
-    .type('xml')
+    .type('application/rss+xml')
     .send(
-      `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>unggas.net</title><link>https://unggas.net</link><description>Berita perunggasan Indonesia</description>${rows.map((a) => `<item><title>${esc(a.title)}</title><link>https://unggas.net/berita/artikel/${a.id}/${esc(a.slug)}</link><guid>unggas-${a.id}</guid><description>${esc(a.summary)}</description><pubDate>${new Date(a.published_at).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`
+      `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>unggas.net</title><link>https://unggas.net</link><description>Berita perunggasan Indonesia</description><language>id</language>${rows.map((a) => `<item><title>${esc(a.title)}</title><link>https://unggas.net/berita/artikel/${a.id}/${esc(a.slug)}</link><guid>unggas-${a.id}</guid><description>${esc(a.summary)}</description><pubDate>${new Date(a.published_at).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`
     );
 });
 app.get('/health', async (req, res) => {
@@ -365,7 +369,8 @@ function notFound(req, res) {
       layout(
         'Halaman tidak ditemukan',
         heading('404', 'Halaman tidak ditemukan') + '<a class="button" href="/">Kembali ke beranda</a>',
-        req.path
+        req.path,
+        { noindex: true, type: 'website' }
       )
     );
 }
@@ -375,7 +380,12 @@ app.use((err, req, res, next) => {
   res
     .status(500)
     .send(
-      layout('Layanan sementara terganggu', heading('Gangguan layanan', 'Data belum dapat dimuat', 'Silakan coba lagi beberapa saat.'))
+      layout(
+        'Layanan sementara terganggu',
+        heading('Gangguan layanan', 'Data belum dapat dimuat', 'Silakan coba lagi beberapa saat.'),
+        req.path,
+        { noindex: true, type: 'website' }
+      )
     );
 });
 let syncing = false;

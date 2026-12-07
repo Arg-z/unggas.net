@@ -93,6 +93,7 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       <thead><tr><th>Tanggal</th><th>Komoditas</th><th>Harga</th><th>Pasar / tipe</th><th>Sumber</th></tr></thead><tbody>${tableRows}</tbody></table></div>`
           : '<p class="note">Tidak ada pengamatan pada periode ini. Coba periode atau pasar lain.</p>'
       }</section>`;
+    const canonicalPath = req.params.slug === 'riwayat' ? '/harga' : req.path;
     res.send(
       layout(
         title,
@@ -110,8 +111,9 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       }</section>
       ${latest.length ? history : ''}
       <div class="price-more"><a href="/tentang-data">Sumber & metode</a><a href="/harga/internasional">Data pasar internasional →</a></div></div>`,
-        req.path,
+        canonicalPath,
         {
+          noindex: req.params.slug === 'riwayat' ? true : undefined,
           desc: city
             ? `Harga ${label.toLowerCase()} di ${city} menurut sumber resmi, disertai satuan, tipe harga, dan tanggal pencatatan.`
             : `${item ? 'Harga ' + label.toLowerCase() + ' terbaru' : 'Harga unggas terbaru'} dari sumber resmi per daerah, dengan satuan, tipe harga, dan tanggal pencatatan yang dapat diperiksa.`
