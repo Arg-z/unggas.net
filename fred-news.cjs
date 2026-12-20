@@ -190,7 +190,7 @@ function register({ app, db, layout, heading, esc, date, articleRows }) {
       .map((b) => {
         if (b.type === 'heading') return `<h2>${esc(b.text)}</h2>`;
         if (b.type === 'table')
-          return `<div class="table-scroll"><table><caption>${esc(b.caption)}</caption><thead><tr><th scope="col">Periode data</th><th scope="col">Nilai</th></tr></thead><tbody>${b.rows.map((r) => `<tr><td>${esc(r.period)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table></div>`;
+          return `<div class="table-scroll" role="region" aria-label="${esc(b.caption)}" tabindex="0"><table><caption>${esc(b.caption)}</caption><thead><tr><th scope="col">Periode data</th><th scope="col">Nilai</th></tr></thead><tbody>${b.rows.map((r) => `<tr><td>${esc(r.period)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table></div>`;
         return `<p>${esc(b.text)}</p>`;
       })
       .join('');

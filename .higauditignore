@@ -1,0 +1,11 @@
+.git
+node_modules
+backups
+work
+.env
+postgres.env
+*.dump
+*.sql
+*.sql.gz
+*.tar.gz
+*.log

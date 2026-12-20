@@ -33,6 +33,11 @@ module.exports = function ({ app, db, layout, heading, esc, articleRows }) {
       ['indonesia', 'Sumber Indonesia'],
       ['internasional', 'Sumber internasional']
     ];
+    const canonicalParams = new URLSearchParams();
+    if (q) canonicalParams.set('q', q);
+    if (scope && !isScopePage) canonicalParams.set('sumber', scope);
+    if (page > 1) canonicalParams.set('halaman', String(page));
+    const canonical = page > 1 ? `https://unggas.net${req.path}?${canonicalParams}` : undefined;
     res.send(
       layout(
         title,
@@ -43,6 +48,7 @@ module.exports = function ({ app, db, layout, heading, esc, articleRows }) {
       <div class="pagination">${page > 1 ? `<a href="${href(req.path, { halaman: String(page - 1) })}">← Sebelumnya</a>` : ''}<span>Halaman ${page}</span>${rows.length > 20 ? `<a href="${href(req.path, { halaman: String(page + 1) })}">Berikutnya →</a>` : ''}</div>`,
         req.path,
         {
+          canonical,
           desc:
             scope === 'internasional'
               ? 'Kabar perunggasan dunia dari The Poultry Site, Zootecnica, dan Infovet, diringkas dengan tautan ke artikel asli.'

@@ -34,6 +34,22 @@ test('PostgreSQL integration: HTTP, upsert, visibility, cache, transactions and 
         "INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category) VALUES('Audit fixture','audit-fixture','audit-fixture','Fixture summary','Fixture','https://example.com/a',now(),'pasar') RETURNING id"
       )
     ).rows[0];
+    const analysisArticle = (
+      await db.query(
+        "INSERT INTO articles(title,slug,normalized_title,summary,source_name,article_url,published_at,category,content_kind,content_blocks,data_snapshot) VALUES('Analysis fixture','analysis-fixture','analysis-fixture','Original analysis','unggas.net','urn:unggas:analysis',now(),'pasar','analisis_data',$1::jsonb,$2::jsonb) RETURNING id",
+        [
+          JSON.stringify([{ type: 'table', caption: 'Fixture table', rows: [{ period: '2026-11-01', value: '1' }] }]),
+          JSON.stringify({
+            reference_period: '2026-11-01',
+            provider: 'Fixture Provider',
+            series_id: 'FIXTURE',
+            fetched_at: '2026-12-02T00:00:00Z',
+            source_last_updated: '2026-12-01',
+            source_url: 'https://example.com/data'
+          })
+        ]
+      )
+    ).rows[0];
     server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const base = 'http://127.0.0.1:' + server.address().port;
@@ -63,8 +79,29 @@ test('PostgreSQL integration: HTTP, upsert, visibility, cache, transactions and 
       queries++;
       return raw(...args);
     };
-    assert.equal((await get(detail)).status, 200);
+    const detailResponse = await get(detail);
+    assert.equal(detailResponse.status, 200);
+    const detailHtml = await detailResponse.text();
+    assert.match(detailHtml, /<meta name="robots" content="noindex,follow">/);
+    assert.doesNotMatch(detailHtml, /"@type":"NewsArticle"/);
     assert.equal(queries, 2, 'normal article uses one fetch and one related query');
+    const analysisDetail = '/berita/artikel/' + analysisArticle.id + '/analysis-fixture';
+    const sitemap = await (await get('/sitemap.xml')).text();
+    assert.ok(!sitemap.includes(detail), 'metadata summary is excluded from sitemap');
+    assert.ok(sitemap.includes(analysisDetail), 'original analysis remains in sitemap');
+    const analysisResponse = await get(analysisDetail);
+    assert.equal(analysisResponse.status, 200);
+    const analysisHtml = await analysisResponse.text();
+    assert.match(analysisHtml, /role="region" aria-label="Fixture table" tabindex="0"/);
+    assert.match(analysisHtml, /<th scope="col">Periode data<\/th>/);
+    const pageTwo = await (await get('/berita?halaman=2')).text();
+    assert.ok(pageTwo.includes('<link rel="canonical" href="https://unggas.net/berita?halaman=2">'));
+    const priceHtml = await (await get('/harga/ayam-broiler')).text();
+    assert.ok(priceHtml.includes('<title>Harga Ayam broiler hidup terbaru per kg dan daerah · unggas.net</title>'));
+    assert.ok(priceHtml.includes('<h1>Harga ayam broiler hidup terbaru</h1>'));
+    const guideHtml = await (await get('/panduan/broiler/persiapan-kandang-sebelum-doc-datang')).text();
+    assert.ok(guideHtml.includes('"author":{"@type":"Organization","name":"unggas.net"'));
+    assert.doesNotMatch(guideHtml, /1 Des 2026/);
     const panel = await get('/internal', true);
     const csrf = (await panel.text()).match(/name="csrf" value="([a-f0-9]{64})"/)[1];
     const form = {
@@ -108,7 +145,12 @@ test('PostgreSQL integration: HTTP, upsert, visibility, cache, transactions and 
     require('../../price-cache.cjs').invalidate();
     const history = await get('/harga/telur');
     assert.equal(history.status, 200);
-    assert.match(await history.text(), /Ditampilkan maksimal 500 pengamatan terbaru/);
+    const historyHtml = await history.text();
+    assert.match(historyHtml, /Ditampilkan maksimal 500 pengamatan terbaru/);
+    assert.match(historyHtml, /<details id="riwayat" class="history">/);
+    assert.match(historyHtml, /<th scope="col">Tanggal<\/th>/);
+    const filteredHistory = await get('/harga/telur?hari=7');
+    assert.match(await filteredHistory.text(), /<details id="riwayat" class="history" open>/);
 
     db.query = raw;
   } finally {

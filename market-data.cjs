@@ -106,7 +106,7 @@ function register({ app, db, layout, heading, esc, date }) {
       ${rows[0] ? `<p class="lead"><strong>${format(rows[0].value)} ${esc(selected.unit)}</strong> · Periode ${month(rows[0].period)}</p>` : '<p>Data belum tersedia.</p>'}
       <p class="note">Wilayah: ${esc(selected.region)}. Frekuensi: bulanan. Data diambil ${date(selected.fetched_at)}. Waktu pembaruan seri: ${esc(selected.metadata.last_updated)}.</p>
       ${chart(rows, esc)}
-      <div class="table-scroll"><table><caption>${esc(selected.name)} · ${esc(selected.unit)}</caption><thead><tr><th>Periode pengamatan</th><th>Nilai</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${month(r.period)}</td><td>${format(r.value)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-scroll" role="region" aria-label="Tabel data pasar internasional" tabindex="0"><table><caption>${esc(selected.name)} · ${esc(selected.unit)}</caption><thead><tr><th scope="col">Periode pengamatan</th><th scope="col">Nilai</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${month(r.period)}</td><td>${format(r.value)}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">Sumber asli: ${esc(selected.provider)}, melalui FRED, Federal Reserve Bank of St. Louis. <a href="${esc(selected.source_url)}" rel="noopener noreferrer">Buka seri ${esc(selected.id)} ↗</a></p>
       <p class="note">Nilai ini bukan harga harian Indonesia. Data yang tidak tersedia tidak diisi dengan perkiraan; grafik diputus pada bulan yang hilang. Seri dapat direvisi oleh sumber. Seri harga rata-rata BLS menggambarkan tingkat harga, bukan indeks inflasi.</p></section>`,
         req.path

@@ -59,16 +59,18 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       link(priceUrl('', city, days), 'Semua komoditas', !slug),
       ...commodities.map(([key, label]) => link(priceUrl(key, city, days), label, key === slug))
     ].join('');
-    const title = item ? item[1] : 'Harga perunggasan';
     const label = item ? item[1] : 'perunggasan';
-    const summaries = latest
-      .map(
-        (r) => `<article class="quote"><h3>${esc(name(r.commodity))}</h3>
+    const title = item ? `Harga ${item[1]} terbaru per ${item[2]} dan daerah` : 'Harga perunggasan';
+    const headingTitle = item ? `Harga ${item[1].replace(/^[A-Z][a-z]+/, (word) => word.toLowerCase())} terbaru` : title;
+    const summaryCards = (items) =>
+      items
+        .map(
+          (r) => `<article class="quote"><h3>${esc(name(r.commodity))}</h3>
       <p class="quote-value">Rp ${money(r.price)} <small>/ ${esc(r.unit)}</small></p>
       <p>${esc(r.region)}</p><small>${date(r.observed_at)} · Harga ${esc(r.price_type)}</small>
       <a href="${esc(priceUrl(r.commodity, r.region.split(' · ')[0], days, r.region))}#riwayat">Riwayat pasar →</a></article>`
-      )
-      .join('');
+        )
+        .join('');
     const tableRows = rows
       .map(
         (r) => `<tr><td>${date(r.observed_at)}</td><td>${esc(name(r.commodity))}</td>
@@ -77,7 +79,9 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       )
       .join('');
     const chartMarket = market || rows.find((r) => r.region.includes('Rata-rata kota'))?.region || rows[0]?.region;
-    const history = `<section id="riwayat" class="history"><h2>Riwayat harga</h2>
+    const filterSummary = `Filter: ${label} · ${city || 'Semua daerah'}`;
+    const historyOpen = req.query.pasar !== undefined || req.query.hari !== undefined ? ' open' : '';
+    const history = `<details id="riwayat" class="history"${historyOpen}><summary>Riwayat harga: ${rows.length} pengamatan terbaru · ${days} hari</summary><div class="history-content"><h2>Riwayat harga</h2>
       <form method="get" action="${esc(req.path)}#riwayat" class="market-filter">
       ${city ? `<input type="hidden" name="daerah" value="${esc(city)}">` : ''}
       <div class="market-field"><label for="harga-pasar">Pasar</label><select id="harga-pasar" name="pasar"><option value="">Semua pasar</option>${markets
@@ -90,23 +94,24 @@ module.exports = function ({ app, db, commodities, layout, heading, esc, date, m
       ${
         rows.length
           ? `<div class="table-scroll" role="region" aria-label="Tabel riwayat harga" tabindex="0"><table><caption>${rows.length} pengamatan · ${days} hari terakhir</caption>
-      <thead><tr><th>Tanggal</th><th>Komoditas</th><th>Harga</th><th>Pasar / tipe</th><th>Sumber</th></tr></thead><tbody>${tableRows}</tbody></table></div>`
+      <thead><tr><th scope="col">Tanggal</th><th scope="col">Komoditas</th><th scope="col">Harga</th><th scope="col">Pasar / tipe</th><th scope="col">Sumber</th></tr></thead><tbody>${tableRows}</tbody></table></div>`
           : '<p class="note">Tidak ada pengamatan pada periode ini. Coba periode atau pasar lain.</p>'
-      }</section>`;
+      }</div></details>`;
     const canonicalPath = req.params.slug === 'riwayat' ? '/harga' : req.path;
     res.send(
       layout(
         title,
         `<div class="price-browser">
-      <p class="price-crumb"><a href="/">Beranda</a> / ${item ? '<a href="/harga">Harga</a> / ' + esc(title) : 'Harga'}</p>
-      <h1>${esc(title)}</h1>
+      <p class="price-crumb"><a href="/">Beranda</a> / ${item ? '<a href="/harga">Harga</a> / ' + esc(label) : 'Harga'}</p>
+      <h1>${esc(headingTitle)}</h1>
+      <details class="price-filters"><summary>${esc(filterSummary)}</summary>
       <div class="price-options"><div role="group" aria-label="Daerah"><strong>Daerah</strong><div>${areaLinks}</div></div>
-      <div role="group" aria-label="Komoditas"><strong>Komoditas</strong><div>${commodityLinks}</div></div></div>
+      <div role="group" aria-label="Komoditas"><strong>Komoditas</strong><div>${commodityLinks}</div></div></div></details>
       <section class="quote-section"><h2>Harga terakhir${city ? ' di ' + esc(city) : ' per daerah'}</h2>
       ${
         latest.length
-          ? `<div class="quotes">${summaries}</div>`
-          : `<div class="no-prices"><p>Belum ada harga terverifikasi untuk ${esc(title.toLowerCase())}${city ? ' di ' + esc(city) : ''}.</p>
+          ? `<div class="quotes">${summaryCards(latest.slice(0, 6))}</div>${latest.length > 6 ? `<details class="more-prices"><summary>Tampilkan ${latest.length - 6} harga daerah lainnya</summary><div class="quotes more-prices-grid">${summaryCards(latest.slice(6))}</div></details>` : ''}`
+          : `<div class="no-prices"><p>Belum ada harga terverifikasi untuk ${esc(label.toLowerCase())}${city ? ' di ' + esc(city) : ''}.</p>
       <a href="${esc(priceUrl('', city, days))}">Lihat komoditas lain</a> · <a href="/tentang-data">Periksa sumber</a></div>`
       }</section>
       ${latest.length ? history : ''}

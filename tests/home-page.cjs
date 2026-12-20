@@ -11,6 +11,10 @@ test('homepage prioritizes news and keeps price and guide sections', () => {
   assert.ok(html.indexOf('Story 0') < html.indexOf('PRICE_FIXTURE'));
   assert.match(html, /GUIDE_FIXTURE/);
 });
+test('homepage marks the lead summary language', () => {
+  const html = renderHome({...fixture, rows: [{id: 1, slug: 'story', title: 'Story', summary: 'English summary', language: 'en'}]});
+  assert.match(html, /<p class="lead" lang="en">English summary<\/p>/);
+});
 test('homepage empty state and untrusted headline are safe', () => {
   assert.match(renderHome({...fixture, rows: []}), /Informasi perunggasan Indonesia/);
   const html = renderHome({...fixture, rows: [{id: 1, slug: 'test', title: '<script>', summary: '<img>'}]});

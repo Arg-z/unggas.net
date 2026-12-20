@@ -5,7 +5,7 @@
 .lead-story .eyebrow { color:var(--editorial-accent); }
 .lead-story h1 { font-size:clamp(2.25rem,4.5vw,4rem); letter-spacing:-.035em; overflow-wrap:anywhere; }
 .lead-story h1 a { text-decoration:none; }
-.lead-story h1 a:hover { color:var(--editorial-accent); text-decoration:underline; }
+.lead-story h1 a:hover, .lead-story h1 a:focus-visible { color:var(--editorial-accent); text-decoration:underline; }
 .lead-story .lead { overflow-wrap:anywhere; }
 .frontpage-latest { min-width:0; border-left:1px solid var(--line); padding-left:clamp(1rem,3vw,2rem); }
 .frontpage-latest .section-head { border-top:0; padding:0 0 .5rem; }
@@ -21,7 +21,7 @@
   .news-row .open, .price-card > span > span { transition:transform .18s ease; }
   @media (hover:hover) {
     .news-row:hover .open, .price-card:hover > span > span { transform:translateX(3px); }
-    .news-row h3 a:hover, header nav a:hover { color:var(--editorial-accent); }
+    .news-row h3 a:hover, .news-row h3 a:focus-visible, header nav a:hover, header nav a:focus-visible { color:var(--editorial-accent); }
   }
   @keyframes editorial-enter { from { opacity:.65; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 }

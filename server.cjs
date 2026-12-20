@@ -102,7 +102,9 @@ const slug = (x) =>
 const nav = [
   ['/', 'Beranda'],
   ['/harga', 'Harga'],
+  ['/kalkulator', 'Kalkulator'],
   ['/berita', 'Berita'],
+  ['/pantauan-penyakit', 'Kesehatan'],
   ['/panduan', 'Panduan'],
   ['/cari', 'Cari']
 ];
@@ -127,25 +129,30 @@ function pageType(path) {
   if (path.split('/').length === 4 && path.startsWith('/panduan/')) return 'article';
   return 'website';
 }
-function jsonLd(title, path, body, desc, image) {
-  const type = pageType(path) === 'article' ? (/^\/berita\/artikel\//.test(path) ? 'NewsArticle' : 'Article') : 'WebPage';
+function jsonLd(title, path, body, desc, image, opts = {}, canonicalUrl = SITE + path) {
+  const defaultType = pageType(path) === 'article' ? (/^\/berita\/artikel\//.test(path) ? 'NewsArticle' : 'Article') : 'WebPage';
+  const type = opts.schemaType || defaultType;
   const org = {
     '@type': 'Organization',
     name: 'unggas.net',
     url: SITE,
     logo: { '@type': 'ImageObject', url: SITE + '/assets/favicon-v8-512.png' }
   };
-  const isArticle = pageType(path) === 'article';
+  const isArticle = type === 'Article' || type === 'NewsArticle';
+  const article = opts.article || {};
   const data = isArticle
     ? {
         '@context': 'https://schema.org',
         '@type': type,
         headline: title,
         description: desc,
-        url: SITE + path,
-        mainEntityOfPage: { '@type': 'WebPage', '@id': SITE + path },
+        url: canonicalUrl,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
         image: [image || OG_IMAGE],
         inLanguage: body.includes('<h1 lang="en">') ? 'en' : 'id',
+        ...(article.author ? { author: article.author } : {}),
+        ...(article.datePublished ? { datePublished: article.datePublished } : {}),
+        ...(article.dateModified ? { dateModified: article.dateModified } : {}),
         publisher: org
       }
     : {
@@ -153,7 +160,7 @@ function jsonLd(title, path, body, desc, image) {
         '@type': 'WebPage',
         name: title,
         description: desc,
-        url: SITE + path,
+        url: canonicalUrl,
         inLanguage: 'id',
         isPartOf: { '@type': 'WebSite', name: 'unggas.net', url: SITE },
         publisher: org
@@ -165,8 +172,9 @@ function layout(title, body, path = '/', opts = {}) {
   const desc = opts.desc || describe(body);
   const image = opts.image || OG_IMAGE;
   const type = opts.type || pageType(path);
-  const canonical = esc(SITE + path);
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="${esc(desc)}"><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${type}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${image}">${opts.noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="${canonical}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="preload" href="/assets/font-0.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-4.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/style.css?v=20261204-1"><link rel="stylesheet" href="/assets/content-v10.css?v=20261204-3"><link rel="stylesheet" href="/assets/navigation-v1.css?v=20261204-1"><link rel="stylesheet" href="/assets/editorial-v1.css">${jsonLd(title, path, body, desc, image)}${opts.extraLd || ''}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/apa-itu-unggas">Apa itu unggas</a><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
+  const canonicalUrl = opts.canonical || SITE + path;
+  const canonical = esc(canonicalUrl);
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · unggas.net</title><meta name="description" content="${esc(desc)}"><meta property="og:site_name" content="unggas.net"><meta property="og:locale" content="id_ID"><meta property="og:type" content="${type}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${image}">${opts.noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<link rel="icon" type="image/png" sizes="16x16" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-16.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: light)" href="/assets/favicon-v8-192.png"><link rel="icon" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-32.png"><link rel="icon" type="image/png" sizes="192x192" media="(prefers-color-scheme: dark)" href="/assets/favicon-v8-dark-192.png"><link rel="icon" href="/assets/favicon-v8.ico" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v8.png"><link rel="canonical" href="${canonical}"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Berita unggas.net"><link rel="preload" href="/assets/font-0.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-4.woff2?v=2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/style.css?v=20261220-1"><link rel="stylesheet" href="/assets/content-v10.css?v=20261220-1"><link rel="stylesheet" href="/assets/navigation-v1.css?v=20261220-1"><link rel="stylesheet" href="/assets/editorial-v1.css?v=20261220-1"><link rel="stylesheet" href="/assets/polish.css?v=20261220-1">${jsonLd(title, path, body, desc, image, opts, canonicalUrl)}${opts.extraLd || ''}${process.env.CF_ANALYTICS_TOKEN ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(process.env.CF_ANALYTICS_TOKEN)}","send":{"to":"${SITE}/cdn-cgi/rum"}}'></script>` : ''}</head><body><a class="skip" href="#utama">Langsung ke konten</a><div class="topline"><span>Portal perunggasan Indonesia</span><span>${date(new Date())} · WIB</span></div><header><a class="brand" href="/">unggas<span>.net</span></a><nav aria-label="Navigasi utama">${nav.map(([url, t]) => `<a ${path === url ? 'aria-current="page"' : url !== '/' && path.startsWith(url + '/') ? 'aria-current="location"' : ''} href="${url}">${t}</a>`).join('')}</nav><form class="header-search" action="/cari" role="search"><input name="q" type="search" aria-label="Cari di unggas.net: harga, berita, panduan" placeholder="Cari harga, berita, panduan…" maxlength="200"><button>Cari</button></form><a class="data-link" href="/tentang-data">Sumber & metode ↗</a></header><main id="utama">${body}</main><footer><a class="brand" href="/">unggas.net</a><p>Informasi untuk keputusan di kandang.</p><div><a href="/apa-itu-unggas">Apa itu unggas</a><a href="/tentang-data">Sumber & metode</a><a href="/tentang">Tentang</a><a href="/kebijakan">Kebijakan konten</a><a href="/rss.xml">RSS</a></div><small>© ${new Date().getFullYear()} unggas.net · Tanggal data mengikuti publikasi sumber.</small></footer></body></html>`;
 }
 function heading(k, t, desc = '') {
   return `<div class="intro"><p class="eyebrow">${k}</p><h1>${t}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div>`;
@@ -198,6 +206,7 @@ require('./fred-news.cjs').register({ app, db, layout, heading, esc, date, artic
 require('./international.cjs')({ app, db, layout, heading, esc, articleRows });
 const content = require('./content.cjs')({ app, db, layout, heading, esc, date, articleRows, guideCats });
 require('./pillar.cjs')({ app, db, layout, heading, esc, date, commodities });
+require('./tools-pages.cjs')({ app, db, layout, heading, esc, date, money, articleRows });
 function guideLinks() {
   return content.list(content.guides);
 }
@@ -242,7 +251,8 @@ app.get('/berita/artikel/:id/:slug', async (req, res) => {
       req.path,
       {
         desc: (clean(a.summary || '').slice(0, 152) || a.title).replace(/[.,;:\s]+$/, '') + ' · ' + a.source_name,
-        noindex: a.language === 'en' && a.content_kind !== 'analisis_data',
+        noindex: a.content_kind === 'ringkasan',
+        schemaType: a.content_kind === 'ringkasan' ? 'WebPage' : undefined,
         type: 'article',
         image: require('fs').existsSync(__dirname + '/public/og/' + a.id + '.jpg')
           ? 'https://unggas.net/assets/og/' + a.id + '.jpg'
@@ -502,6 +512,8 @@ if (typeof module === 'undefined' || require.main === module) {
   start()
     .then(() => require('./price-adapter.cjs').start(db))
     .then(() => require('./regional-adapter.cjs').start(db))
+    .then(() => require('./community-prices.cjs').start(db))
+    .then(() => require('./husfarm-prices.cjs').start(db))
     .catch((e) => {
       console.error(e.message);
       process.exit(1);

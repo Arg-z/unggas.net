@@ -1,21 +1,29 @@
 header nav a[aria-current] { font-weight:700; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.45em }
-header nav a:focus-visible, .price-browser :focus-visible, .home-regions a:focus-visible { outline:3px solid #265e48; outline-offset:3px }
+header nav a:focus-visible, .price-browser :focus-visible, .home-regions a:focus-visible { outline:3px solid var(--editorial-accent); outline-offset:3px }
 .home-regions, .price-options [role="group"] > div, .price-more { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem }
 .home-regions { margin:0 0 1rem; font-size:.9rem }
 .home-regions strong { margin-right:.45rem }
-.home-regions a, .price-options a { display:inline-flex; align-items:center; min-height:44px; padding:.45rem .85rem; text-decoration:none; border:1px solid #949b93; border-radius:3px; background:white }
-.home-regions a:hover, .price-options a:hover { text-decoration:underline; background:#f0f2ec }
-.price-options a[aria-current] { color:white; background:#223d30; border-color:#223d30; font-weight:600 }
+.home-regions a, .price-options a { display:inline-flex; align-items:center; min-height:44px; padding:.45rem .85rem; text-decoration:none; border:1px solid var(--border-control); border-radius:3px; background:white }
+.home-regions a:hover, .price-options a:hover { text-decoration:underline; background:var(--control-hover) }
+.price-options a[aria-current] { color:white; background:var(--control-active); border-color:var(--control-active); font-weight:600 }
 .price-options a[aria-current]::before { content:'✓'; margin-right:.4em }
 .price-browser { margin:1.5rem auto 0; max-width:72rem }
 .price-crumb { margin:0 0 .7rem; color:var(--muted); font-size:.9rem }
 .price-browser h1 { font-size:clamp(2.15rem,4vw,3.4rem); letter-spacing:-.035em }
-.price-options { padding:1rem clamp(.8rem,2vw,1.5rem); background:#f0f2ed; margin:1.5rem 0 2rem }
+.price-options { padding:1rem clamp(.8rem,2vw,1.5rem); background:var(--control-panel); margin:1.5rem 0 2rem }
+.price-filters { margin:1.5rem 0 2rem }
+.price-filters > summary, .history > summary, .more-prices > summary { min-height:44px; padding:.75rem 1rem; border:1px solid var(--line); background:var(--panel); font-weight:600; cursor:pointer }
+.price-filters > summary:focus-visible, .history > summary:focus-visible, .more-prices > summary:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
+.price-filters[open] > summary, .history[open] > summary, .more-prices[open] > summary { border-bottom-color:var(--ink) }
+.price-filters .price-options { margin:0; border:1px solid var(--line); border-top:0 }
+.history > summary, .more-prices > summary { margin-bottom:1rem }
+.more-prices { margin:1rem 0 }
+.more-prices-grid { margin-top:1rem }
 .price-options [role="group"] { display:grid; grid-template-columns:6.2rem 1fr; align-items:baseline; gap:.35rem; font-size:.91rem }
 .price-options [role="group"] + div { margin-top:.8rem }
 .quote-section h2, .history h2 { margin-bottom:1rem }
 .quotes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem }
-.quote { background:white; border:1px solid var(--line); border-top:3px solid #3a5344; padding:1rem 1.2rem }
+.quote { background:white; border:1px solid var(--line); border-top:3px solid var(--quote-accent); padding:1rem 1.2rem }
 .quote h3 { font-size:1.35rem }
 .quote p { margin:.35rem 0 }
 .quote .quote-value { margin:.7rem 0; font-size:1.65rem; font-weight:600; font-variant-numeric:tabular-nums }

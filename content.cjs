@@ -1,4 +1,9 @@
 const guides = require('./guides.json');
+const parseGuideDate = (value) => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
 module.exports = function ({ app, db, layout, heading, esc, date, articleRows, guideCats }) {
   const url = (g) => `/panduan/${g.category}/${g.slug}`;
   const list = (items) =>
@@ -10,10 +15,13 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
         .status(404)
         .send(layout('Panduan tidak ditemukan', heading('404', 'Panduan tidak ditemukan'), req.path, { noindex: true, type: 'website' }));
     const related = guides.filter((x) => x !== g).slice(0, 3);
+    const publishedAt = parseGuideDate(g.publishedAt);
+    const updatedAt = parseGuideDate(g.updatedAt);
+    const dateLabel = updatedAt ? `Diperbarui ${date(updatedAt)}` : publishedAt ? `Terbit ${date(publishedAt)}` : '';
     res.send(
       layout(
         g.title,
-        `<a class="breadcrumb" href="/panduan/${g.category}">Panduan / ${esc(g.category)}</a><article class="article">${heading('Panduan ' + esc(g.category), esc(g.title), esc(g.summary))}<p class="byline">Disusun unggas.net · ${date('2026-12-01T12:00:00Z')} · ${Math.max(
+        `<a class="breadcrumb" href="/panduan/${g.category}">Panduan / ${esc(g.category)}</a><article class="article">${heading('Panduan ' + esc(g.category), esc(g.title), esc(g.summary))}<p class="byline">Disusun unggas.net${dateLabel ? ' · ' + dateLabel : ''} · ${Math.max(
           1,
           Math.ceil(
             g.sections
@@ -22,7 +30,15 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
               .split(/\s+/).length / 180
           )
         )} menit baca</p><nav class="guide-toc" aria-label="Isi panduan"><strong>Isi panduan</strong>${g.sections.map((s, i) => `<a href="#bagian-${i + 1}">${esc(s.title)}</a>`).join('')}</nav>${g.sections.map((s, i) => `<section id="bagian-${i + 1}"><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p></section>`).join('')}<section class="guide-sources"><h2>Rujukan</h2><p>Materi ini merupakan penjelasan ringkas dari rujukan berikut dan catatan praktis unggas.net. Sesuaikan penerapan dengan jenis ayam serta kondisi kandang.</p><ul>${g.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a></li>`).join('')}</ul><p class="note">Untuk penentuan program kesehatan, vaksinasi, atau penanganan ayam sakit, gunakan pendampingan dokter hewan.</p></section></article><section class="section"><h2>Panduan lain</h2>${list(related)}</section>`,
-        req.path
+        req.path,
+        {
+          desc: g.summary,
+          article: {
+            author: { '@type': 'Organization', name: 'unggas.net', url: 'https://unggas.net/' },
+            ...(publishedAt ? { datePublished: publishedAt.toISOString() } : {}),
+            ...(updatedAt ? { dateModified: updatedAt.toISOString() } : {})
+          }
+        }
       )
     );
   });
@@ -77,7 +93,7 @@ module.exports = function ({ app, db, layout, heading, esc, date, articleRows, g
   });
   app.get('/sitemap.xml', async (req, res) => {
     const { rows } = await db.query(
-      "SELECT id,slug,published_at FROM articles WHERE visible=true AND language='id' ORDER BY id DESC LIMIT 5000"
+      "SELECT id,slug,published_at FROM articles WHERE visible=true AND language='id' AND content_kind <> 'ringkasan' ORDER BY id DESC LIMIT 5000"
     );
     const urls = [
       '/',
